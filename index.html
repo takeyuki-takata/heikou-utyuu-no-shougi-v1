@@ -1,0 +1,3163 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>平行宇宙の将棋壱号</title>
+<style>
+  :root {
+    --bg-app: linear-gradient(180deg, #f4efe3 0%, #e7decb 100%);
+    --bg-header: #3d2614;
+    --bg-subheader: #faf6ec;
+    --bg-panel: #fdfaf2;
+    --border-subtle: #d4c4a8;
+    --accent-odd: #1d4ed8;
+    --accent-even: #7e22ce;
+    --accent-confirm: #0284c7;
+    --accent-gold: #d97706;
+    --board-wood: linear-gradient(160deg, #edd08c 0%, #deb25e 100%);
+    --board-line: #4a3214;
+    --piece-bg: linear-gradient(165deg, #fdf0c4 0%, #e8c376 100%);
+    --text-main: #24180d;
+    --text-muted: #6b5842;
+    --cell-size: 56px;
+    --komadai-w: 220px;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg-app);
+    color: var(--text-main);
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  /* ヘッダー（和風木目調バー） */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 20px;
+    background: var(--bg-header);
+    border-bottom: 2px solid #241409;
+    color: #fdf8ee;
+    gap: 10px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .brand-title {
+    font-size: 25px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: #fef3c7;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    white-space: nowrap;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  select.mode-select {
+    background: #f5ebd8;
+    color: #2c1b0c;
+    border: 1px solid #b59b74;
+    border-radius: 7px;
+    padding: 7px 11px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .btn {
+    background: #f5ebd8;
+    color: #2c1b0c;
+    border: 1px solid #b59b74;
+    border-radius: 7px;
+    padding: 7px 13px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: #fff9ed;
+    border-color: #784f1f;
+  }
+
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-danger {
+    background: #fee2e2;
+    border-color: #fca5a5;
+    color: #991b1b;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: #fecaca;
+    border-color: #ef4444;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #7c4a1d, #563010);
+    border: 1px solid #3f2208;
+    color: #fffaf0;
+    padding: 10px 22px;
+    font-size: 16px;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: linear-gradient(135deg, #8e5623, #663a14);
+    border-color: #3f2208;
+  }
+
+  /* ステータスバー */
+  .status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 9px 18px;
+    background: var(--bg-subheader);
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 21px;
+    flex-shrink: 0;
+    min-height: 48px;
+  }
+
+  .turn-badge {
+    padding: 4px 16px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 19px;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+  }
+  .turn-sente {
+    background: #dbeafe;
+    color: #1e40af;
+    border: 1.5px solid #93c5fd;
+  }
+  .turn-gote {
+    background: #f3e8ff;
+    color: #6b21a8;
+    border: 1.5px solid #d8b4fe;
+  }
+
+  .check-badge {
+    display: none;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: #d97706;
+    color: #fff;
+    font-weight: 900;
+    font-size: 16px;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+    animation: checkPulse 1.1s infinite;
+  }
+  .check-badge.show {
+    display: inline-block;
+  }
+  .check-badge.fatal {
+    background: #dc2626;
+  }
+  @keyframes checkPulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 0 rgba(220, 38, 38, 0.4); }
+    50% { transform: scale(1.05); box-shadow: 0 0 10px rgba(220, 38, 38, 0.65); }
+  }
+
+  .phase-text {
+    font-weight: 800;
+    color: #291b0e;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* 1枚表示用切り替えタブ */
+  .universe-tabs {
+    display: flex;
+    justify-content: center;
+    padding: 8px 16px;
+    gap: 14px;
+    background: #efe7d5;
+    border-bottom: 1px solid var(--border-subtle);
+    flex-shrink: 0;
+  }
+
+  .universe-tab {
+    flex: 1;
+    max-width: 390px;
+    padding: 8px 18px;
+    border-radius: 10px;
+    border: 1.5px solid #c6b598;
+    background: #e3d7be;
+    color: #5b4936;
+    font-size: 20px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: all 0.15s;
+  }
+
+  .universe-tab:hover {
+    background: #ebe1cb;
+  }
+
+  .universe-tab.active-odd {
+    background: #ffffff;
+    border: 2.5px solid var(--accent-odd);
+    color: #1e3a8a;
+    box-shadow: 0 2px 8px rgba(29, 78, 216, 0.16);
+  }
+  .universe-tab.active-even {
+    background: #ffffff;
+    border: 2.5px solid var(--accent-even);
+    color: #581c87;
+    box-shadow: 0 2px 8px rgba(126, 34, 206, 0.16);
+  }
+
+  .tab-prob {
+    font-size: 16px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(61, 38, 20, 0.08);
+    color: #4b3928;
+    font-weight: 800;
+  }
+
+  .tab-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #a89984;
+    flex-shrink: 0;
+  }
+  .tab-dot.done {
+    background: #16a34a;
+    box-shadow: 0 0 4px rgba(22, 163, 74, 0.6);
+  }
+  .tab-dot.current {
+    background: #d97706;
+    box-shadow: 0 0 5px rgba(217, 119, 6, 0.65);
+  }
+
+  /* メインボードエリア */
+  .boards-container {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 16px;
+    overflow: hidden;
+  }
+
+  /* 盤面パネル（デフォルト：狭画面・スマホ用縦積みグリッド） */
+  .universe-panel {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto auto auto;
+    grid-template-areas:
+      "title badges"
+      "gote  gote"
+      "board board"
+      "sente sente";
+    row-gap: 6px;
+    column-gap: 8px;
+    align-items: center;
+    justify-items: center;
+    background: var(--bg-panel);
+    border: 2.5px solid #cbb99a;
+    border-radius: 14px;
+    padding: 10px 12px;
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+    box-shadow: 0 8px 26px rgba(61, 38, 20, 0.14);
+    position: relative;
+  }
+
+  .universe-panel.is-odd {
+    border-color: var(--accent-odd);
+  }
+  .universe-panel.is-even {
+    border-color: var(--accent-even);
+  }
+  .universe-panel.is-readonly {
+    opacity: 0.94;
+  }
+
+  /* 抽選時の点滅・収束エフェクト */
+  .universe-panel.lottery-flash-odd {
+    border-color: #2563eb !important;
+    box-shadow: 0 0 24px rgba(37, 99, 235, 0.55) !important;
+    transform: scale(1.01);
+  }
+  .universe-panel.lottery-flash-even {
+    border-color: #9333ea !important;
+    box-shadow: 0 0 24px rgba(147, 51, 234, 0.55) !important;
+    transform: scale(1.01);
+  }
+  .universe-panel.collapsed-win {
+    border-color: #16a34a !important;
+    box-shadow: 0 0 24px rgba(22, 163, 74, 0.45) !important;
+    transform: scale(1.01);
+  }
+
+  .panel-title-wrap {
+    grid-area: title;
+    justify-self: start;
+    display: flex;
+    align-items: center;
+    font-size: 21px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  .u-label-odd { color: #1e3a8a; }
+  .u-label-even { color: #581c87; }
+
+  .u-header-right {
+    grid-area: badges;
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+  }
+
+  .u-prob-badge {
+    font-size: 17px;
+    padding: 4px 13px;
+    border-radius: 999px;
+    background: #efe6d5;
+    color: #3f2d1b;
+    font-weight: 800;
+    border: 1px solid #d5c4a7;
+  }
+
+  .u-state-tag {
+    font-size: 17px;
+    padding: 4px 13px;
+    border-radius: 6px;
+    background: #ece3d2;
+    color: #5c4b37;
+    font-weight: 800;
+  }
+  .u-state-tag.working {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1.5px solid #f59e0b;
+  }
+  .u-state-tag.done {
+    background: #dcfce7;
+    color: #166534;
+    border: 1.5px solid #4ade80;
+  }
+
+  /* 持ち駒バー（狭画面・縦積み用） */
+  .komadai {
+    width: calc(var(--cell-size) * 9 + 6px);
+    height: calc(max(36px, var(--cell-size) * 0.72));
+    background: linear-gradient(160deg, #dfc088 0%, #cca25e 100%);
+    border: 2px solid #754c1e;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    padding: 4px 10px;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.35), 0 2px 5px rgba(0, 0, 0, 0.16);
+  }
+  .komadai.gote-dai { grid-area: gote; }
+  .komadai.sente-dai { grid-area: sente; }
+
+  .komadai-title {
+    font-size: 16px;
+    color: #3a230b;
+    margin-right: 4px;
+    flex-shrink: 0;
+    font-weight: 800;
+  }
+
+  .komadai-empty {
+    font-size: 15px;
+    color: #5c4328;
+    font-weight: 700;
+  }
+
+  .hand-piece-btn {
+    position: relative;
+    height: calc(max(28px, var(--cell-size) * 0.56));
+    min-width: calc(max(28px, var(--cell-size) * 0.56));
+    padding: 0 7px;
+    border: 1px solid #8a5e24;
+    border-radius: 4px;
+    background: var(--piece-bg);
+    color: #1c1917;
+    font-weight: 900;
+    font-size: calc(max(14px, var(--cell-size) * 0.36));
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    flex-shrink: 0;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  .hand-piece-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+  .hand-piece-btn:disabled {
+    opacity: 0.8;
+    cursor: default;
+  }
+  .hand-piece-btn.selected {
+    box-shadow: 0 0 0 2.5px #d97706, 0 0 10px rgba(217, 119, 6, 0.65);
+    transform: scale(1.06);
+  }
+  .hand-count {
+    font-size: 13px;
+    background: #3d2614;
+    color: #fff;
+    border-radius: 999px;
+    padding: 0 6px;
+    line-height: 1.35;
+  }
+
+  /* PC用3列配置（左：タイトル＋後手駒、中央：大きな将棋盤、右：バッジ＋先手駒） */
+  #app.side-komadai .universe-panel {
+    grid-template-columns: var(--komadai-w) auto var(--komadai-w);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "title board badges"
+      "gote  board sente";
+    column-gap: 18px;
+    row-gap: 12px;
+    align-items: stretch;
+    justify-items: stretch;
+    padding: 12px 18px;
+  }
+  #app.side-komadai .panel-title-wrap {
+    justify-self: start;
+    align-self: center;
+    padding-left: 2px;
+  }
+  #app.side-komadai .u-header-right {
+    justify-self: end;
+    align-self: center;
+  }
+  #app.side-komadai .shogi-board {
+    align-self: center;
+    justify-self: center;
+  }
+  #app.side-komadai .komadai {
+    width: var(--komadai-w);
+    height: auto;
+    min-height: 0;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 14px 12px;
+    gap: 10px;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  #app.side-komadai .komadai.sente-dai {
+    justify-content: flex-end;
+  }
+  #app.side-komadai .komadai-title {
+    font-size: 20px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid rgba(90, 56, 19, 0.35);
+    margin-right: 0;
+    text-align: center;
+  }
+  #app.side-komadai .komadai-empty {
+    font-size: 17px;
+    padding: 6px 0;
+  }
+  #app.side-komadai .komadai-pieces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+  }
+  #app.side-komadai .hand-piece-btn {
+    height: 48px;
+    min-width: 58px;
+    font-size: 22px;
+    padding: 0 9px;
+  }
+  #app.side-komadai .hand-count {
+    font-size: 14px;
+  }
+
+  .komadai-pieces {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* 将棋盤 */
+  .shogi-board {
+    grid-area: board;
+    display: grid;
+    grid-template-columns: repeat(9, var(--cell-size));
+    grid-template-rows: repeat(9, var(--cell-size));
+    border: 3px solid #593611;
+    background: var(--board-wood);
+    box-shadow: 0 8px 22px rgba(45, 25, 8, 0.28);
+    position: relative;
+  }
+
+  .cell {
+    width: var(--cell-size);
+    height: var(--cell-size);
+    border: 0.5px solid rgba(74, 50, 20, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: pointer;
+  }
+
+  /* 成りゾーン（3段目ラインの控えめな目安） */
+  .cell.row-2-border {
+    border-bottom: 1px dashed rgba(74, 50, 20, 0.45);
+  }
+  .cell.row-6-border {
+    border-top: 1px dashed rgba(74, 50, 20, 0.45);
+  }
+
+  /* 王手されている玉・王のマス */
+  .cell.in-check {
+    background: rgba(245, 158, 11, 0.38) !important;
+    box-shadow: inset 0 0 0 3px #d97706 !important;
+  }
+  .cell.in-check-fatal {
+    background: rgba(220, 38, 38, 0.42) !important;
+    box-shadow: inset 0 0 0 3.5px #dc2626 !important;
+  }
+
+  /* 選択中のマス */
+  .cell.selected-cell {
+    background: rgba(250, 204, 21, 0.55) !important;
+  }
+
+  /* 移動可能ハイライト */
+  .cell.legal-move::after {
+    content: "";
+    position: absolute;
+    width: 36%;
+    height: 36%;
+    border-radius: 50%;
+    background: rgba(22, 163, 74, 0.78);
+    box-shadow: 0 0 6px rgba(22, 163, 74, 0.65);
+    pointer-events: none;
+    z-index: 4;
+  }
+  .cell.legal-capture {
+    background: rgba(220, 38, 38, 0.28) !important;
+  }
+  .cell.legal-capture::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border: 2.5px dashed rgba(220, 38, 38, 0.9);
+    border-radius: 4px;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  /* 直前の確定した指し手（青枠） */
+  .cell.last-confirmed-to {
+    box-shadow: inset 0 0 0 3.5px var(--accent-confirm), 0 0 6px rgba(2, 132, 199, 0.55) !important;
+    z-index: 2;
+  }
+  .cell.last-confirmed-from {
+    box-shadow: inset 0 0 0 2px rgba(2, 132, 199, 0.45);
+  }
+
+  /* 今ターンに仮指しした手（オレンジ枠） */
+  .cell.pending-move-to {
+    box-shadow: inset 0 0 0 3.5px #d97706, 0 0 6px rgba(217, 119, 6, 0.55) !important;
+    z-index: 3;
+  }
+  .cell.pending-move-from {
+    background: rgba(245, 158, 11, 0.24);
+  }
+
+  /* 将棋の駒 */
+  .piece {
+    width: 86%;
+    height: 88%;
+    background: var(--piece-bg);
+    clip-path: polygon(50% 3%, 88% 19%, 96% 96%, 4% 96%, 12% 19%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: calc(var(--cell-size) * 0.56);
+    line-height: 1;
+    color: #1c1917;
+    filter: drop-shadow(0 1.5px 2px rgba(0, 0, 0, 0.4));
+    padding-top: 8%;
+    z-index: 2;
+    pointer-events: none;
+    transition: transform 0.12s;
+  }
+  .piece.gote {
+    transform: rotate(180deg);
+  }
+  .piece.promoted {
+    color: #b91c1c;
+  }
+  .piece.king-piece {
+    font-size: calc(var(--cell-size) * 0.6);
+    background: linear-gradient(165deg, #fff5d6 0%, #e4b85e 100%);
+    color: #111111;
+  }
+
+  /* モーダル共通 */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(30, 20, 10, 0.52);
+    backdrop-filter: blur(3px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .modal-overlay.show {
+    display: flex;
+  }
+
+  .modal-overlay.minimized {
+    background: transparent;
+    backdrop-filter: none;
+    pointer-events: none;
+  }
+
+  .modal-card {
+    background: #fdfaf3;
+    border: 2px solid #8c6239;
+    border-radius: 14px;
+    padding: 24px 28px;
+    max-width: 680px;
+    width: 100%;
+    max-height: 92dvh;
+    overflow-y: auto;
+    box-shadow: 0 20px 50px rgba(35, 20, 5, 0.35);
+    pointer-events: auto;
+    color: var(--text-main);
+  }
+
+  .modal-title {
+    margin: 0 0 14px 0;
+    font-size: 22px;
+    font-weight: 800;
+    color: #4a2c11;
+    border-bottom: 2px solid #e2d3ba;
+    padding-bottom: 8px;
+  }
+
+  .modal-body {
+    font-size: 15.5px;
+    line-height: 1.75;
+    color: #2c1e12;
+  }
+  .modal-body h4 {
+    margin: 16px 0 6px 0;
+    color: #7c4a1d;
+    font-size: 17px;
+    font-weight: 800;
+  }
+  .modal-body ul {
+    margin: 4px 0;
+    padding-left: 22px;
+  }
+  .modal-body li {
+    margin-bottom: 5px;
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+
+  /* ルール説明モーダル（パソコン版：大文字表示） */
+  #rule-modal .modal-card {
+    max-width: min(94vw, 1340px);
+    padding: 32px 48px;
+    border-radius: 20px;
+  }
+  #rule-modal .modal-title {
+    font-size: 36px;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+  }
+  #rule-modal .modal-body {
+    font-size: 23px;
+    line-height: 1.65;
+  }
+  #rule-modal .modal-body h4 {
+    font-size: 26px;
+    margin: 22px 0 8px 0;
+  }
+  #rule-modal .modal-body ul {
+    padding-left: 30px;
+  }
+  #rule-modal .modal-body li {
+    margin-bottom: 8px;
+  }
+  #rule-modal .modal-actions {
+    margin-top: 26px;
+  }
+  #rule-modal .modal-actions .btn {
+    font-size: 24px;
+    padding: 14px 38px;
+    border-radius: 10px;
+  }
+
+  /* 初期設定モーダル用フォーム */
+  #setup-modal .modal-card {
+    max-width: min(94vw, 960px);
+    padding: 24px 48px;
+    border-radius: 20px;
+  }
+  #setup-modal .modal-title {
+    font-size: 34px;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+  }
+  #setup-modal .setup-group {
+    margin-bottom: 18px;
+    text-align: left;
+  }
+  #setup-modal .setup-label {
+    display: block;
+    font-size: 23px;
+    font-weight: 800;
+    color: #5c3a18;
+    margin-bottom: 8px;
+  }
+  #setup-modal .setup-select {
+    width: 100%;
+    background: #fff;
+    color: #2c1b0c;
+    border: 2px solid #bfa988;
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-size: 24px;
+    font-weight: 700;
+    outline: none;
+    cursor: pointer;
+  }
+  #setup-modal .setup-select:focus {
+    border-color: #7c4a1d;
+    box-shadow: 0 0 0 3px rgba(124, 74, 29, 0.18);
+  }
+  #setup-modal .setup-note {
+    font-size: 20.5px;
+    color: #5c4934;
+    margin: 8px 0 0 0;
+    line-height: 1.48;
+  }
+  #setup-modal .modal-actions {
+    margin-top: 20px;
+    gap: 18px;
+  }
+  #setup-modal .modal-actions .btn {
+    font-size: 23px;
+    padding: 12px 32px;
+    border-radius: 10px;
+  }
+
+  /* 縮小された結果バッジ */
+  #result-minimized-bar {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    background: #3d2614;
+    border: 2px solid #eab308;
+    border-radius: 999px;
+    padding: 10px 20px;
+    color: #fef3c7;
+    font-size: 16px;
+    font-weight: 800;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    z-index: 120;
+    animation: pulseBadge 2s infinite;
+  }
+  #result-minimized-bar.show {
+    display: flex;
+  }
+  @keyframes pulseBadge {
+    0%, 100% { box-shadow: 0 4px 14px rgba(217, 119, 6, 0.35); }
+    50% { box-shadow: 0 4px 22px rgba(217, 119, 6, 0.7); }
+  }
+
+  /* トースト通知 */
+  #toast {
+    position: fixed;
+    top: 90px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    background: #3d2614;
+    border: 2px solid #eab308;
+    color: #fef3c7;
+    padding: 12px 24px;
+    border-radius: 999px;
+    font-size: 17px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 200;
+    white-space: nowrap;
+    max-width: 92vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  #toast.info {
+    border-color: #93c5fd;
+    color: #ffffff;
+  }
+
+  /* 成り確認ボタン */
+  .promote-choices {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .promote-choices .btn {
+    flex: 1;
+    justify-content: center;
+    padding: 13px;
+    font-size: 17px;
+  }
+
+  /* 中間サイズ画面時の調整 */
+  @media (max-width: 1180px) and (min-width: 641px) {
+    .top-bar { padding: 8px 14px; }
+    .brand-title { font-size: 20px; }
+    select.mode-select, .btn { font-size: 13.5px; padding: 5px 9px; }
+    .status-bar { font-size: 17px; min-height: 40px; padding: 6px 12px; }
+    .turn-badge { font-size: 15px; }
+    .check-badge { font-size: 13px; padding: 2px 9px; }
+    .universe-tab { font-size: 16px; padding: 6px 12px; }
+    .tab-prob { font-size: 13.5px; }
+    .panel-title-wrap { font-size: 17px; }
+    .u-prob-badge, .u-state-tag { font-size: 13.5px; padding: 3px 9px; }
+    #app.side-komadai .komadai-title { font-size: 16px; }
+    #app.side-komadai .komadai-empty { font-size: 14px; }
+
+    #rule-modal .modal-card { max-width: 92vw; padding: 24px 30px; border-radius: 16px; }
+    #rule-modal .modal-title { font-size: 26px; margin-bottom: 14px; }
+    #rule-modal .modal-body { font-size: 18px; line-height: 1.68; }
+    #rule-modal .modal-body h4 { font-size: 20px; margin: 16px 0 6px 0; }
+    #rule-modal .modal-actions .btn { font-size: 18px; padding: 11px 26px; }
+
+    #setup-modal .modal-card { max-width: 92vw; padding: 22px 32px; border-radius: 16px; }
+    #setup-modal .modal-title { font-size: 28px; margin-bottom: 14px; }
+    #setup-modal .setup-group { margin-bottom: 14px; }
+    #setup-modal .setup-label { font-size: 19px; margin-bottom: 6px; }
+    #setup-modal .setup-select { font-size: 20px; padding: 10px 14px; }
+    #setup-modal .setup-note { font-size: 17px; }
+    #setup-modal .modal-actions { margin-top: 16px; }
+    #setup-modal .modal-actions .btn { font-size: 19px; padding: 10px 24px; }
+  }
+
+  @media (max-height: 620px) and (min-width: 641px) {
+    #setup-modal .modal-card { padding: 16px 36px; }
+    #setup-modal .modal-title { font-size: 26px; margin-bottom: 10px; padding-bottom: 6px; }
+    #setup-modal .setup-group { margin-bottom: 12px; }
+    #setup-modal .setup-label { font-size: 18px; margin-bottom: 5px; }
+    #setup-modal .setup-select { font-size: 19px; padding: 8px 14px; }
+    #setup-modal .setup-note { font-size: 16px; margin-top: 6px; }
+    #setup-modal .modal-actions { margin-top: 14px; }
+    #setup-modal .modal-actions .btn { font-size: 19px; padding: 9px 24px; }
+  }
+
+  @media (max-width: 640px) {
+    .top-bar { padding: 5px 8px; }
+    .brand-title { font-size: 14px; }
+    .btn { padding: 4px 7px; font-size: 11px; }
+    select.mode-select { font-size: 11px; padding: 4px 5px; }
+    .status-bar { font-size: 13px; padding: 4px 8px; min-height: 32px; gap: 6px; }
+    .turn-badge { font-size: 11.5px; padding: 2px 8px; }
+    .check-badge { font-size: 10.5px; padding: 2px 7px; }
+    .universe-tab { font-size: 12px; padding: 5px 6px; }
+    .tab-prob { font-size: 10.5px; }
+    .panel-title-wrap { font-size: 14px; }
+    .u-prob-badge, .u-state-tag { font-size: 11px; padding: 2px 7px; }
+    .komadai-title { font-size: 12.5px; }
+    .komadai-empty { font-size: 11.5px; }
+    .modal-card { padding: 16px 18px; }
+    .modal-title { font-size: 18px; }
+    .modal-body { font-size: 13.5px; }
+    .modal-body h4 { font-size: 14.5px; }
+
+    #rule-modal .modal-card { max-width: 100%; padding: 16px 18px; border-radius: 14px; }
+    #rule-modal .modal-title { font-size: 18px; margin-bottom: 10px; padding-bottom: 6px; }
+    #rule-modal .modal-body { font-size: 13.5px; line-height: 1.65; }
+    #rule-modal .modal-body h4 { font-size: 14.5px; margin: 12px 0 4px 0; }
+    #rule-modal .modal-body ul { padding-left: 18px; }
+    #rule-modal .modal-body li { margin-bottom: 4px; }
+    #rule-modal .modal-actions { margin-top: 16px; }
+    #rule-modal .modal-actions .btn { font-size: 14px; padding: 9px 18px; }
+
+    #setup-modal .modal-card { max-width: 100%; padding: 18px; border-radius: 14px; }
+    #setup-modal .modal-title { font-size: 19px; margin-bottom: 12px; padding-bottom: 8px; }
+    #setup-modal .setup-group { margin-bottom: 14px; }
+    #setup-modal .setup-label { font-size: 13.5px; margin-bottom: 6px; }
+    #setup-modal .setup-select { font-size: 14px; padding: 10px 12px; }
+    #setup-modal .setup-note { font-size: 12.5px; }
+    #setup-modal .modal-actions { margin-top: 16px; gap: 10px; }
+    #setup-modal .modal-actions .btn { font-size: 14px; padding: 9px 16px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- ヘッダー -->
+  <header class="top-bar">
+    <div class="brand">
+      <span class="brand-title">☗ 平行宇宙の将棋壱号</span>
+    </div>
+    <div class="controls">
+      <select id="mode-select" class="mode-select" title="対戦モード選択">
+        <option value="cpu-easy">CPU（初級）</option>
+        <option value="cpu-normal" selected>CPU（中級）</option>
+        <option value="cpu-hard">CPU（上級）</option>
+        <option value="pvp">2人対戦</option>
+      </select>
+      <select id="prob-select" class="mode-select" title="生き残り確率設定">
+        <option value="50-50">確率 50%/50%</option>
+        <option value="60-40" selected>確率 60%/40%</option>
+        <option value="70-30">確率 70%/30%</option>
+        <option value="80-20">確率 80%/20%</option>
+        <option value="90-10">確率 90%/10%</option>
+        <option value="100-0">確率 100%/0%</option>
+      </select>
+      <button id="btn-setup" class="btn" title="初期設定を開く">⚙ 初期設定</button>
+      <button id="btn-undo" class="btn" title="直前の自分の手番へ戻る">↩ 待った</button>
+      <button id="btn-rules" class="btn">📖 ルール</button>
+      <button id="btn-mute" class="btn" title="効果音 ON/OFF">🔊 音</button>
+      <button id="btn-resign" class="btn btn-danger">🏳 投了</button>
+      <button id="btn-reset" class="btn">🔄 リセット</button>
+    </div>
+  </header>
+
+  <!-- ステータスバー -->
+  <div class="status-bar">
+    <span id="turn-badge" class="turn-badge turn-sente">先手番</span>
+    <span id="check-badge" class="check-badge">王手！</span>
+    <span id="phase-text" class="phase-text">奇数の将棋盤 1 で1手指してください</span>
+  </div>
+
+  <!-- 1枚表示切り替えタブ -->
+  <div class="universe-tabs">
+    <button id="tab-odd" class="universe-tab active-odd">
+      <span id="dot-odd" class="tab-dot current"></span>
+      <span id="tab-odd-label">奇数の将棋盤 1</span>
+      <span id="tab-odd-prob" class="tab-prob">60%</span>
+    </button>
+    <button id="tab-even" class="universe-tab">
+      <span id="dot-even" class="tab-dot"></span>
+      <span id="tab-even-label">偶数の将棋盤 2</span>
+      <span id="tab-even-prob" class="tab-prob">40%</span>
+    </button>
+  </div>
+
+  <!-- 1枚の盤面コンテナ -->
+  <main id="boards-container" class="boards-container">
+    <section id="universe-panel" class="universe-panel is-odd">
+      <div class="panel-title-wrap">
+        <span id="panel-title" class="u-label-odd">☗ 奇数の将棋盤 1</span>
+      </div>
+      <div class="u-header-right">
+        <span id="panel-prob" class="u-prob-badge">生存率 60%</span>
+        <span id="panel-state-tag" class="u-state-tag working">操作中</span>
+      </div>
+      <div id="hand-gote" class="komadai gote-dai"></div>
+      <div id="shogi-board" class="shogi-board"></div>
+      <div id="hand-sente" class="komadai sente-dai"></div>
+    </section>
+  </main>
+</div>
+
+<!-- トースト -->
+<div id="toast"></div>
+
+<!-- 初期設定モーダル -->
+<div id="setup-modal" class="modal-overlay show">
+  <div class="modal-card">
+    <h3 class="modal-title">☗ 平行宇宙の将棋壱号 — 初期設定</h3>
+    <div class="modal-body">
+      <div class="setup-group">
+        <label class="setup-label" for="setup-mode">対戦モード</label>
+        <select id="setup-mode" class="setup-select">
+          <option value="cpu-easy">CPU（初級）</option>
+          <option value="cpu-normal" selected>CPU（中級）</option>
+          <option value="cpu-hard">CPU（上級）</option>
+          <option value="pvp">2人対戦</option>
+        </select>
+      </div>
+      <div class="setup-group">
+        <label class="setup-label" for="setup-prob">将棋盤が生き残る確率（奇数盤 / 偶数盤）</label>
+        <select id="setup-prob" class="setup-select">
+          <option value="50-50">奇数盤50%・偶数盤50%</option>
+          <option value="60-40" selected>奇数盤60%・偶数盤40%</option>
+          <option value="70-30">奇数盤70%・偶数盤30%</option>
+          <option value="80-20">奇数盤80%・偶数盤20%</option>
+          <option value="90-10">奇数盤90%・偶数盤10%</option>
+          <option value="100-0">奇数盤100%・偶数盤0%（普通将棋モード）</option>
+        </select>
+      </div>
+      <p id="setup-note" class="setup-note">
+        ※ 平行宇宙モード：千日手なし・打ち歩詰め解禁・王手1つまでなら放置可（両王手以上の状態を残す手のみ禁止）が適用されます。
+      </p>
+    </div>
+    <div class="modal-actions">
+      <button id="btn-setup-cancel" class="btn">閉じる</button>
+      <button id="btn-setup-start" class="btn btn-primary">対局開始</button>
+    </div>
+  </div>
+</div>
+
+<!-- 成り確認モーダル -->
+<div id="promote-modal" class="modal-overlay">
+  <div class="modal-card" style="max-width: 380px; text-align: center;">
+    <h3 class="modal-title">駒を成りますか？</h3>
+    <div id="promote-desc" class="modal-body">移動した駒を成ることができます。</div>
+    <div class="promote-choices">
+      <button id="btn-promote-yes" class="btn btn-primary">成る</button>
+      <button id="btn-promote-no" class="btn" style="padding:13px; font-size:17px;">成らない</button>
+    </div>
+    <div style="margin-top: 12px;">
+      <button id="btn-promote-cancel" class="btn">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<!-- ルール説明モーダル -->
+<div id="rule-modal" class="modal-overlay">
+  <div class="modal-card">
+    <h3 class="modal-title">☗ 平行宇宙の将棋壱号 ルール</h3>
+    <div class="modal-body">
+      <h4>1. 平行宇宙モード（確率 50%/50% 〜 90%/10%）</h4>
+      <ul>
+        <li>画面に表示される将棋盤は常に<b>1枚のみ</b>で、手番ごとに<b>「奇数の将棋盤」</b>と<b>「偶数の将棋盤」</b>に異なる1手ずつを指します（合法手が1通りしかない場合は同じ手が選べます）。</li>
+        <li>両方を指し終えると抽選が行われ、選んだ確率で生き残った将棋盤が次の世界線として引き継がれます。</li>
+        <li><b>千日手の廃止：</b>確率の揺らぎによって局面から抜け出せるため、千日手・連続王手の千日手の判定はありません。</li>
+        <li><b>打ち歩詰めの解禁：</b>持ち駒の「歩」を打って相手の玉を詰ます手（打ち歩詰め）も合法手として指せます（二歩・1段目への歩打ちは禁止）。</li>
+        <li><b>王手放置の解禁と「両王手」の例外禁止：</b>
+          <ul>
+            <li>王手している相手の駒が1つだけなら、確率次第で助かる可能性があるため、<b>王手を放置して別の手を指すこと</b>（および1つの利きに入る手）が可能です。</li>
+            <li><b>【例外】相手の2つ以上の駒から同時に王手（両王手）をかけられている状態</b>を残すことは禁止です。ただし、王手している駒の1つを取る・片方の利きから逃げる・合駒で片方を防ぐなどして、<b>「1つの駒からの王手だけ」に減らすことができれば合法</b>です。</li>
+          </ul>
+        </li>
+        <li><b>王・玉の捕獲：</b>王手放置などで相手の「王」「玉」を取れる状態になった場合、王を取ってその盤面が生き残れば即勝利となります。</li>
+      </ul>
+      <h4>2. 普通将棋モード（確率 100%/0%）</h4>
+      <ul>
+        <li><b>「奇数盤100%・偶数盤0%」</b>を選んだ場合は、偶数盤や抽選のない通常の1手交代制（現実世界のみ）になります。</li>
+        <li>公式の本将棋ルールが厳密に適用され、<b>王手放置・自殺手・打ち歩詰め・二歩・行き所のない駒はすべて禁止</b>、詰みで勝利となります。</li>
+        <li>同一局面が4回現れた場合は<b>千日手（引き分け）</b>、連続王手の千日手は王手側の反則負けとなります。</li>
+      </ul>
+      <p style="margin-top: 10px; font-size: 0.9em; color: #5c4934;">
+        ※ 直前の抽選等で確定した指し手は<b style="color:#0284c7;">青い枠線</b>で囲まれます。
+      </p>
+    </div>
+    <div class="modal-actions">
+      <button id="btn-close-rules" class="btn btn-primary">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- 結果モーダル -->
+<div id="result-modal" class="modal-overlay">
+  <div class="modal-card" style="max-width: 500px; text-align: center;">
+    <h3 id="result-title" class="modal-title" style="font-size: 24px;">勝敗確定</h3>
+    <div id="result-body" class="modal-body" style="font-size: 16px;"></div>
+    <div class="modal-actions" style="justify-content: center;">
+      <button id="btn-minimize-result" class="btn" style="padding: 10px 16px; font-size: 15px;">👁 盤面を見る（縮小）</button>
+      <button id="btn-play-again" class="btn btn-primary">🔄 もう一度遊ぶ</button>
+    </div>
+  </div>
+</div>
+
+<!-- 縮小された結果バッジ -->
+<div id="result-minimized-bar" title="クリックで結果ウィンドウを再表示">
+  <span>🏆</span>
+  <span id="minimized-text">対局終了（タップで詳細）</span>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+   * Web Audio API サウンドエンジン
+   * ========================================================= */
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+    }
+    init() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this.ctx = new AudioCtx();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume();
+      }
+    }
+    playMove() {
+      if (this.muted) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(65, now + 0.065);
+      gain.gain.setValueAtTime(0.32, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.08);
+
+      const bufferSize = this.ctx.sampleRate * 0.025;
+      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+      }
+      const noise = this.ctx.createBufferSource();
+      const nGain = this.ctx.createGain();
+      noise.buffer = buffer;
+      nGain.gain.setValueAtTime(0.28, now);
+      noise.connect(nGain);
+      nGain.connect(this.ctx.destination);
+      noise.start(now);
+    }
+    playTick(isOdd) {
+      if (this.muted) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(isOdd ? 660 : 880, now);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.06);
+    }
+    playConverge() {
+      if (this.muted) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      [523.25, 659.25, 783.99].forEach((freq, idx) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.04);
+        gain.gain.setValueAtTime(0.14, now + idx * 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.04 + 0.22);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now + idx * 0.04);
+        osc.stop(now + idx * 0.04 + 0.24);
+      });
+    }
+    playWarn() {
+      if (this.muted) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(180, now);
+      osc.frequency.setValueAtTime(140, now + 0.08);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.2);
+    }
+    playWin() {
+      if (this.muted) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + i * 0.09);
+        gain.gain.setValueAtTime(0.2, now + i * 0.09);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.45);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now + i * 0.09);
+        osc.stop(now + i * 0.09 + 0.46);
+      });
+    }
+    playDraw() {
+      if (this.muted) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      [440, 440].forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.16);
+        gain.gain.setValueAtTime(0.16, now + i * 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.24);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now + i * 0.16);
+        osc.stop(now + i * 0.16 + 0.26);
+      });
+    }
+  }
+  const sound = new SoundEngine();
+
+  /* =========================================================
+   * 将棋ルール・盤面エンジン
+   * ========================================================= */
+  const SENTE = 0; // 先手（下側・王）
+  const GOTE = 1;  // 後手（上側・玉）
+
+  const HAND_ORDER = ['R', 'B', 'G', 'S', 'N', 'L', 'P'];
+  const PIECE_NAMES = {
+    'R': '飛', '+R': '龍',
+    'B': '角', '+B': '馬',
+    'G': '金',
+    'S': '銀', '+S': '全',
+    'N': '桂', '+N': '圭',
+    'L': '香', '+L': '杏',
+    'P': '歩', '+P': 'と'
+  };
+  const PROMOTABLE = new Set(['R', 'B', 'S', 'N', 'L', 'P']);
+  const PIECE_VALUES = {
+    'P': 100, 'L': 320, 'N': 360, 'S': 520, 'G': 600, 'B': 880, 'R': 980,
+    '+P': 580, '+L': 590, '+N': 600, '+S': 610, '+B': 1100, '+R': 1250,
+    'K': 100000
+  };
+
+  function createInitialState() {
+    const board = Array.from({ length: 9 }, () => Array(9).fill(null));
+    const backRow = ['L', 'N', 'S', 'G', 'K', 'G', 'S', 'N', 'L'];
+    for (let c = 0; c < 9; c++) {
+      board[0][c] = { type: backRow[c], owner: GOTE, promoted: false };
+      board[2][c] = { type: 'P', owner: GOTE, promoted: false };
+      board[6][c] = { type: 'P', owner: SENTE, promoted: false };
+      board[8][c] = { type: backRow[c], owner: SENTE, promoted: false };
+    }
+    board[1][1] = { type: 'R', owner: GOTE, promoted: false };
+    board[1][7] = { type: 'B', owner: GOTE, promoted: false };
+    board[7][1] = { type: 'B', owner: SENTE, promoted: false };
+    board[7][7] = { type: 'R', owner: SENTE, promoted: false };
+
+    return {
+      board,
+      hands: [
+        { R: 0, B: 0, G: 0, S: 0, N: 0, L: 0, P: 0 },
+        { R: 0, B: 0, G: 0, S: 0, N: 0, L: 0, P: 0 }
+      ],
+      turn: SENTE,
+      lastConfirmedMove: null
+    };
+  }
+
+  function cloneState(state) {
+    return {
+      board: state.board.map(row => row.map(cell => cell ? { ...cell } : null)),
+      hands: [
+        { ...state.hands[0] },
+        { ...state.hands[1] }
+      ],
+      turn: state.turn,
+      lastConfirmedMove: state.lastConfirmedMove ? JSON.parse(JSON.stringify(state.lastConfirmedMove)) : null
+    };
+  }
+
+  function getPositionKey(state) {
+    let s = state.turn + '|';
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        const p = state.board[r][c];
+        if (!p) s += '.';
+        else s += p.owner + (p.promoted ? '+' : '') + p.type;
+        s += ',';
+      }
+    }
+    s += '|';
+    for (const p of [SENTE, GOTE]) {
+      for (const t of HAND_ORDER) {
+        s += state.hands[p][t] + ',';
+      }
+    }
+    return s;
+  }
+
+  function isInEnemyZone(r, player) {
+    return player === SENTE ? r <= 2 : r >= 6;
+  }
+
+  function mustPromote(type, toR, player) {
+    if (type === 'P' || type === 'L') {
+      return player === SENTE ? toR === 0 : toR === 8;
+    }
+    if (type === 'N') {
+      return player === SENTE ? toR <= 1 : toR >= 7;
+    }
+    return false;
+  }
+
+  function canPiecePromote(piece, fromR, toR) {
+    if (piece.promoted || !PROMOTABLE.has(piece.type)) return false;
+    return isInEnemyZone(fromR, piece.owner) || isInEnemyZone(toR, piece.owner);
+  }
+
+  function getPieceDisplayName(piece) {
+    if (piece.type === 'K') return piece.owner === SENTE ? '王' : '玉';
+    const key = (piece.promoted ? '+' : '') + piece.type;
+    return PIECE_NAMES[key] || piece.type;
+  }
+
+  function findKing(board, owner) {
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        const p = board[r][c];
+        if (p && p.type === 'K' && p.owner === owner) return { r, c };
+      }
+    }
+    return null;
+  }
+
+  /* 疑似移動先生成（味方駒には止まる、敵駒は取って止まる） */
+  function getPseudoMoveTargets(board, r, c) {
+    const p = board[r][c];
+    if (!p) return [];
+    const owner = p.owner;
+    const dir = owner === SENTE ? -1 : 1;
+    const targets = [];
+
+    const addStep = (dr, dc) => {
+      const nr = r + dr, nc = c + dc;
+      if (nr < 0 || nr > 8 || nc < 0 || nc > 8) return;
+      const dest = board[nr][nc];
+      if (!dest || dest.owner !== owner) {
+        targets.push({ r: nr, c: nc });
+      }
+    };
+
+    const addSlide = (dr, dc) => {
+      let nr = r + dr, nc = c + dc;
+      while (nr >= 0 && nr <= 8 && nc >= 0 && nc <= 8) {
+        const dest = board[nr][nc];
+        if (!dest) {
+          targets.push({ r: nr, c: nc });
+        } else {
+          if (dest.owner !== owner) {
+            targets.push({ r: nr, c: nc });
+          }
+          break;
+        }
+        nr += dr;
+        nc += dc;
+      }
+    };
+
+    const key = (p.promoted && p.type !== 'R' && p.type !== 'B') ? 'G' : (p.promoted ? '+' + p.type : p.type);
+
+    switch (key) {
+      case 'P':
+        addStep(dir, 0);
+        break;
+      case 'L':
+        addSlide(dir, 0);
+        break;
+      case 'N':
+        addStep(dir * 2, -1);
+        addStep(dir * 2, 1);
+        break;
+      case 'S':
+        addStep(dir, -1); addStep(dir, 0); addStep(dir, 1);
+        addStep(-dir, -1); addStep(-dir, 1);
+        break;
+      case 'G':
+        addStep(dir, -1); addStep(dir, 0); addStep(dir, 1);
+        addStep(0, -1); addStep(0, 1);
+        addStep(-dir, 0);
+        break;
+      case 'K':
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr !== 0 || dc !== 0) addStep(dr, dc);
+          }
+        }
+        break;
+      case 'B':
+        addSlide(-1, -1); addSlide(-1, 1); addSlide(1, -1); addSlide(1, 1);
+        break;
+      case '+B':
+        addSlide(-1, -1); addSlide(-1, 1); addSlide(1, -1); addSlide(1, 1);
+        addStep(-1, 0); addStep(1, 0); addStep(0, -1); addStep(0, 1);
+        break;
+      case 'R':
+        addSlide(-1, 0); addSlide(1, 0); addSlide(0, -1); addSlide(0, 1);
+        break;
+      case '+R':
+        addSlide(-1, 0); addSlide(1, 0); addSlide(0, -1); addSlide(0, 1);
+        addStep(-1, -1); addStep(-1, 1); addStep(1, -1); addStep(1, 1);
+        break;
+    }
+    return targets;
+  }
+
+  /* 指定マス(kr, kc)に利いている attacker 側の駒の「個数」を厳密にカウント（高速排他逆スキャン） */
+  function countSquareAttackers(board, kr, kc, attacker) {
+    let count = 0;
+    const atkForward = attacker === SENTE ? -1 : 1;
+
+    // 1. 周囲8マスにある敵駒（歩・香・銀・金・玉・角・馬・飛・龍の1マス利き）
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const nr = kr + dr, nc = kc + dc;
+        if (nr < 0 || nr > 8 || nc < 0 || nc > 8) continue;
+        const p = board[nr][nc];
+        if (!p || p.owner !== attacker) continue;
+
+        const key = (p.promoted && p.type !== 'R' && p.type !== 'B') ? 'G' : (p.promoted ? '+' + p.type : p.type);
+        const vR = -dr, vC = -dc; // 敵駒から対象マスへの方向ベクトル
+
+        let hits = false;
+        switch (key) {
+          case 'P':
+          case 'L':
+            hits = (vR === atkForward && vC === 0);
+            break;
+          case 'S':
+            hits = (vR === atkForward) || (vR === -atkForward && vC !== 0);
+            break;
+          case 'G':
+            hits = (vR === atkForward) || (vR === 0 && vC !== 0) || (vR === -atkForward && vC === 0);
+            break;
+          case 'K':
+          case '+R':
+          case '+B':
+            hits = true;
+            break;
+          case 'R':
+            hits = (dr === 0 || dc === 0);
+            break;
+          case 'B':
+            hits = (dr !== 0 && dc !== 0);
+            break;
+        }
+        if (hits) count++;
+      }
+    }
+
+    // 2. 桂の利き（周囲8マスと重複しない）
+    const knightRow = attacker === SENTE ? kr + 2 : kr - 2;
+    if (knightRow >= 0 && knightRow <= 8) {
+      for (const dc of [-1, 1]) {
+        const nc = kc + dc;
+        if (nc >= 0 && nc <= 8) {
+          const p = board[knightRow][nc];
+          if (p && p.owner === attacker && p.type === 'N' && !p.promoted) count++;
+        }
+      }
+    }
+
+    // 3. 縦横4方向の距離2以上の飛び利き（飛・龍・香）
+    const orthoDirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+    for (const [dr, dc] of orthoDirs) {
+      let dist = 1;
+      let nr = kr + dr, nc = kc + dc;
+      while (nr >= 0 && nr <= 8 && nc >= 0 && nc <= 8) {
+        const p = board[nr][nc];
+        if (p) {
+          if (dist >= 2 && p.owner === attacker) {
+            if (p.type === 'R') count++;
+            else if (p.type === 'L' && !p.promoted && dc === 0) {
+              if ((attacker === SENTE && dr === 1) || (attacker === GOTE && dr === -1)) count++;
+            }
+          }
+          break;
+        }
+        dist++;
+        nr += dr;
+        nc += dc;
+      }
+    }
+
+    // 4. 斜め4方向の距離2以上の飛び利き（角・馬）
+    const diagDirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+    for (const [dr, dc] of diagDirs) {
+      let dist = 1;
+      let nr = kr + dr, nc = kc + dc;
+      while (nr >= 0 && nr <= 8 && nc >= 0 && nc <= 8) {
+        const p = board[nr][nc];
+        if (p) {
+          if (dist >= 2 && p.owner === attacker && p.type === 'B') {
+            count++;
+          }
+          break;
+        }
+        dist++;
+        nr += dr;
+        nc += dc;
+      }
+    }
+
+    return count;
+  }
+
+  function countKingAttackers(board, owner) {
+    const k = findKing(board, owner);
+    if (!k) return 0;
+    return countSquareAttackers(board, k.r, k.c, 1 - owner);
+  }
+
+  function isKingInCheck(board, owner) {
+    return countKingAttackers(board, owner) > 0;
+  }
+
+  /* 仮盤面適用後の自玉王手放置判定（モード別に厳密適用） */
+  function isKingStateAllowedAfterMove(afterAttackers, isParallel) {
+    if (!isParallel) {
+      // 普通将棋モード（100%・0%）：王手放置・自殺手はすべて禁止
+      return afterAttackers === 0;
+    }
+    // 平行宇宙モード：
+    // 指し手後の自玉への王手が1つ以下（0または1）なら合法。
+    // 両王手以上（2つ以上）のまま放置する手や、1つ以下に減らせない手、自ら両王手状態に入る手は禁止。
+    return afterAttackers < 2;
+  }
+
+  /* 打ち歩詰めかどうか判定（100%・0% 普通将棋モード専用） */
+  function wouldBeUchifuzume(board, hands, toR, toC, player) {
+    const opponent = 1 - player;
+    const oppKing = findKing(board, opponent);
+    if (!oppKing) return false;
+    const checkRow = player === SENTE ? oppKing.r + 1 : oppKing.r - 1;
+    if (toR !== checkRow || toC !== oppKing.c) return false;
+
+    board[toR][toC] = { type: 'P', owner: player, promoted: false };
+    hands[player]['P']--;
+
+    const oppMoves = generateAllMovesRaw(board, hands, opponent, false, false);
+    const isMate = oppMoves.length === 0;
+
+    board[toR][toC] = null;
+    hands[player]['P']++;
+    return isMate;
+  }
+
+  function getMoveTargets(board, r, c, isParallel) {
+    const p = board[r][c];
+    if (!p) return [];
+    const owner = p.owner;
+    const pseudo = getPseudoMoveTargets(board, r, c);
+
+    return pseudo.filter(t => {
+      const origFrom = board[r][c];
+      const origTo = board[t.r][t.c];
+      board[r][c] = null;
+      board[t.r][t.c] = origFrom;
+      const afterAttackers = countKingAttackers(board, owner);
+      board[r][c] = origFrom;
+      board[t.r][t.c] = origTo;
+      return isKingStateAllowedAfterMove(afterAttackers, isParallel);
+    });
+  }
+
+  function getDropTargets(board, hands, player, type, isParallel, checkUchifuzume = true) {
+    const targets = [];
+    const pawnCols = new Set();
+
+    if (type === 'P') {
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          const cell = board[r][c];
+          if (cell && cell.owner === player && cell.type === 'P' && !cell.promoted) {
+            pawnCols.add(c);
+          }
+        }
+      }
+    }
+
+    for (let r = 0; r < 9; r++) {
+      if ((type === 'P' || type === 'L') && (player === SENTE ? r === 0 : r === 8)) continue;
+      if (type === 'N' && (player === SENTE ? r <= 1 : r >= 7)) continue;
+      for (let c = 0; c < 9; c++) {
+        if (board[r][c] !== null) continue;
+        if (type === 'P' && pawnCols.has(c)) continue;
+
+        board[r][c] = { type, owner: player, promoted: false };
+        const afterAttackers = countKingAttackers(board, player);
+        board[r][c] = null;
+
+        if (!isKingStateAllowedAfterMove(afterAttackers, isParallel)) {
+          continue;
+        }
+
+        // 普通将棋モード（!isParallel）のみ打ち歩詰め禁止を適用
+        if (!isParallel && checkUchifuzume && type === 'P' && wouldBeUchifuzume(board, hands, r, c, player)) {
+          continue;
+        }
+
+        targets.push({ r, c });
+      }
+    }
+    return targets;
+  }
+
+  function generateAllMovesRaw(board, hands, player, isParallel, checkUchifuzume = true) {
+    const moves = [];
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        const piece = board[r][c];
+        if (!piece || piece.owner !== player) continue;
+        const targets = getMoveTargets(board, r, c, isParallel);
+        for (const t of targets) {
+          const canProm = canPiecePromote(piece, r, t.r);
+          const forced = mustPromote(piece.type, t.r, player);
+          if (canProm) {
+            moves.push({ from: { r, c }, to: { r: t.r, c: t.c }, promote: true, drop: null });
+            if (!forced) {
+              moves.push({ from: { r, c }, to: { r: t.r, c: t.c }, promote: false, drop: null });
+            }
+          } else {
+            moves.push({ from: { r, c }, to: { r: t.r, c: t.c }, promote: false, drop: null });
+          }
+        }
+      }
+    }
+
+    const hand = hands[player];
+    for (const type of HAND_ORDER) {
+      if (hand[type] > 0) {
+        const drops = getDropTargets(board, hands, player, type, isParallel, checkUchifuzume);
+        for (const t of drops) {
+          moves.push({ from: null, to: { r: t.r, c: t.c }, promote: false, drop: type });
+        }
+      }
+    }
+    return moves;
+  }
+
+  function generateAllMoves(state, player, isParallel) {
+    return generateAllMovesRaw(state.board, state.hands, player, isParallel, !isParallel);
+  }
+
+  function isSameMove(m1, m2) {
+    if (!m1 || !m2) return false;
+    if (m1.drop || m2.drop) {
+      return m1.drop === m2.drop && m1.to.r === m2.to.r && m1.to.c === m2.to.c;
+    }
+    return (
+      m1.from.r === m2.from.r &&
+      m1.from.c === m2.from.c &&
+      m1.to.r === m2.to.r &&
+      m1.to.c === m2.to.c &&
+      !!m1.promote === !!m2.promote
+    );
+  }
+
+  function applyMove(state, move, player) {
+    const next = cloneState(state);
+    if (move.drop) {
+      next.hands[player][move.drop]--;
+      next.board[move.to.r][move.to.c] = { type: move.drop, owner: player, promoted: false };
+    } else {
+      const piece = next.board[move.from.r][move.from.c];
+      const captured = next.board[move.to.r][move.to.c];
+      if (captured && captured.type !== 'K') {
+        next.hands[player][captured.type]++;
+      }
+      next.board[move.from.r][move.from.c] = null;
+      next.board[move.to.r][move.to.c] = {
+        type: piece.type,
+        owner: player,
+        promoted: piece.promoted || !!move.promote
+      };
+    }
+    return next;
+  }
+
+  /* 確定盤面での勝敗判定（王の捕獲、または相手合法手ゼロ＝詰み） */
+  function checkVictory(state, mover, isParallel) {
+    const opponent = 1 - mover;
+    const oppKing = findKing(state.board, opponent);
+
+    // 平行宇宙モードで王手放置された相手の王・玉を取った場合
+    if (!oppKing) {
+      return {
+        winner: mover,
+        reason: `${opponent === SENTE ? '先手の王' : '後手の玉'}を取りました！`
+      };
+    }
+
+    const oppMoves = generateAllMoves(state, opponent, isParallel);
+    if (oppMoves.length === 0) {
+      const atkCount = countKingAttackers(state.board, opponent);
+      return {
+        winner: mover,
+        reason: atkCount >= 2
+          ? `${opponent === SENTE ? '先手' : '後手'}が両王手を1つ以下に減らせず詰みました！`
+          : (atkCount === 1
+            ? `${opponent === SENTE ? '先手' : '後手'}が詰みました！`
+            : `${opponent === SENTE ? '先手' : '後手'}に指せる合法手がありません！`)
+      };
+    }
+    return null;
+  }
+
+  /* =========================================================
+   * AI 思考エンジン（モード別の王手・詰み・王取り評価対応）
+   * ========================================================= */
+  function evaluateBoard(state, aiPlayer, isParallel) {
+    const human = 1 - aiPlayer;
+    const aiKing = findKing(state.board, aiPlayer);
+    const huKing = findKing(state.board, human);
+
+    if (!huKing) return 1000000;
+    if (!aiKing) return -1000000;
+
+    let score = 0;
+
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        const p = state.board[r][c];
+        if (!p || p.type === 'K') continue;
+        const key = (p.promoted ? '+' : '') + p.type;
+        let val = PIECE_VALUES[key] || 100;
+
+        const advance = p.owner === SENTE ? (8 - r) : r;
+        if (p.type === 'P' && !p.promoted) val += advance * 8;
+        else if (p.type === 'R' || p.type === 'B' || p.promoted) val += advance * 5;
+        else if (p.type === 'S' || p.type === 'G') {
+          const ownK = p.owner === aiPlayer ? aiKing : huKing;
+          if (ownK) {
+            const dist = Math.max(Math.abs(r - ownK.r), Math.abs(c - ownK.c));
+            if (dist <= 2) val += 45;
+          }
+        }
+
+        const oppK = p.owner === aiPlayer ? huKing : aiKing;
+        if (oppK) {
+          const distOpp = Math.abs(r - oppK.r) + Math.abs(c - oppK.c);
+          if (distOpp <= 3) val += (4 - distOpp) * 28;
+        }
+
+        if (p.owner === aiPlayer) score += val;
+        else score -= val;
+      }
+    }
+
+    for (const type of HAND_ORDER) {
+      const val = PIECE_VALUES[type] * 1.08;
+      score += state.hands[aiPlayer][type] * val;
+      score -= state.hands[human][type] * val;
+    }
+
+    // 自玉の安全度
+    const aiSafeRow = aiPlayer === SENTE ? aiKing.r : (8 - aiKing.r);
+    score += aiSafeRow * 15;
+    const aiAttackers = countKingAttackers(state.board, aiPlayer);
+    if (aiAttackers >= 1) {
+      // 平行宇宙モードで王手放置して手番を終えると、次のターンで相手が玉を取れるため非常に危険
+      score -= isParallel ? 25000 : 250;
+    }
+
+    let aiDefenders = 0;
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const nr = aiKing.r + dr, nc = aiKing.c + dc;
+        if (nr >= 0 && nr <= 8 && nc >= 0 && nc <= 8) {
+          const p = state.board[nr][nc];
+          if (p && p.owner === aiPlayer) aiDefenders++;
+        }
+      }
+    }
+    score += aiDefenders * 38;
+
+    // 相手玉への圧力
+    const huSafeRow = human === SENTE ? huKing.r : (8 - huKing.r);
+    score -= huSafeRow * 15;
+    const huAttackers = countKingAttackers(state.board, human);
+    if (huAttackers >= 2) {
+      score += 1800;
+    } else if (huAttackers === 1) {
+      score += 260;
+    }
+
+    let huDefenders = 0;
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const nr = huKing.r + dr, nc = huKing.c + dc;
+        if (nr >= 0 && nr <= 8 && nc >= 0 && nc <= 8) {
+          const p = state.board[nr][nc];
+          if (p && p.owner === human) huDefenders++;
+        }
+      }
+    }
+    score -= huDefenders * 38;
+
+    return score;
+  }
+
+  function orderMovesHeuristic(state, moves) {
+    return moves.map(m => {
+      let h = 0;
+      if (!m.drop) {
+        const cap = state.board[m.to.r][m.to.c];
+        if (cap) {
+          h += cap.type === 'K' ? 500000 : PIECE_VALUES[(cap.promoted ? '+' : '') + cap.type] * 2;
+        }
+        if (m.promote) h += 350;
+      } else {
+        h += 60;
+      }
+      return { move: m, h };
+    }).sort((a, b) => b.h - a.h).map(x => x.move);
+  }
+
+  function chooseAIMoves(state, aiPlayer, level, isParallel) {
+    const allMoves = generateAllMoves(state, aiPlayer, isParallel);
+    if (allMoves.length === 0) return [null, null];
+    if (allMoves.length === 1) return [allMoves[0], allMoves[0]];
+
+    const human = 1 - aiPlayer;
+
+    // 初級
+    if (level === 'cpu-easy') {
+      const scored = allMoves.map(m => {
+        const ns = applyMove(state, m, aiPlayer);
+        if (!findKing(ns.board, human)) {
+          return { move: m, score: Math.random() < 0.8 ? 50000 : 200 };
+        }
+        let s = Math.random() * 240;
+        if (isParallel && countKingAttackers(ns.board, aiPlayer) > 0) {
+          s -= 4000;
+        }
+        const cap = m.drop ? null : state.board[m.to.r][m.to.c];
+        if (cap && Math.random() < 0.55) s += PIECE_VALUES[(cap.promoted ? '+' : '') + cap.type];
+        if (m.promote && Math.random() < 0.6) s += 180;
+        if (isKingInCheck(ns.board, human) && Math.random() < 0.5) s += 200;
+        return { move: m, score: s };
+      });
+      scored.sort((a, b) => b.score - a.score);
+      const idx1 = Math.floor(Math.random() * Math.min(8, scored.length));
+      let idx2 = Math.floor(Math.random() * Math.min(10, scored.length));
+      if (idx2 === idx1) idx2 = (idx1 + 1) % scored.length;
+      return [scored[idx1].move, scored[idx2].move];
+    }
+
+    // 中級・上級向け：1手評価＆即勝ち（王取り・詰み）検出
+    const scoredMoves = allMoves.map(m => {
+      const nextState = applyMove(state, m, aiPlayer);
+      let isWin = false;
+
+      if (!findKing(nextState.board, human)) {
+        isWin = true;
+      } else {
+        const atkCount = countKingAttackers(nextState.board, human);
+        if ((!isParallel && atkCount >= 1) || (isParallel && atkCount >= 2)) {
+          const oppMoves = generateAllMoves(nextState, human, isParallel);
+          if (oppMoves.length === 0) isWin = true;
+        }
+      }
+
+      let s = isWin ? 1000000 : evaluateBoard(nextState, aiPlayer, isParallel);
+      if (level === 'cpu-normal') {
+        s += (Math.random() - 0.5) * 110;
+      }
+      return { move: m, state: nextState, score: s, isWin };
+    });
+
+    scoredMoves.sort((a, b) => b.score - a.score);
+
+    if (level === 'cpu-normal') {
+      const top1 = scoredMoves[0].move;
+      const poolEnd = scoredMoves[1].isWin ? 2 : Math.min(4, scoredMoves.length);
+      let idx2 = 1;
+      if (!scoredMoves[1].isWin && poolEnd > 2) {
+        idx2 = 1 + Math.floor(Math.random() * (poolEnd - 1));
+      }
+      return [top1, scoredMoves[idx2].move];
+    }
+
+    // 上級：2手読み（相手の最善反撃を考慮）
+    const candidates = scoredMoves.slice(0, Math.min(16, scoredMoves.length));
+    const deepScored = candidates.map(cand => {
+      if (cand.isWin) {
+        return { move: cand.move, score: 1000000 };
+      }
+
+      const oppMoves = generateAllMoves(cand.state, human, isParallel);
+      if (oppMoves.length === 0) {
+        return { move: cand.move, score: 1000000 };
+      }
+
+      const orderedOpp = orderMovesHeuristic(cand.state, oppMoves);
+      const checkCount = Math.min(12, orderedOpp.length);
+      let worstCaseForAI = Infinity;
+
+      for (let i = 0; i < checkCount; i++) {
+        const om = orderedOpp[i];
+        const ns2 = applyMove(cand.state, om, human);
+        let ev;
+        if (!findKing(ns2.board, aiPlayer)) {
+          ev = -950000;
+        } else {
+          const aiAtk = countKingAttackers(ns2.board, aiPlayer);
+          if (((!isParallel && aiAtk >= 1) || (isParallel && aiAtk >= 2)) &&
+              generateAllMoves(ns2, aiPlayer, isParallel).length === 0) {
+            ev = -950000;
+          } else {
+            ev = evaluateBoard(ns2, aiPlayer, isParallel);
+          }
+        }
+        if (ev < worstCaseForAI) worstCaseForAI = ev;
+      }
+
+      const finalScore = worstCaseForAI * 0.8 + cand.score * 0.2 + (Math.random() - 0.5) * 8;
+      return { move: cand.move, score: finalScore };
+    });
+
+    deepScored.sort((a, b) => b.score - a.score);
+    return [deepScored[0].move, deepScored[1].move];
+  }
+
+  /* =========================================================
+   * ゲームコントローラ & UI
+   * ========================================================= */
+  const appEl = document.getElementById('app');
+  const modeSelect = document.getElementById('mode-select');
+  const probSelect = document.getElementById('prob-select');
+  const btnSetup = document.getElementById('btn-setup');
+  const btnUndo = document.getElementById('btn-undo');
+  const btnRules = document.getElementById('btn-rules');
+  const btnMute = document.getElementById('btn-mute');
+  const btnResign = document.getElementById('btn-resign');
+  const btnReset = document.getElementById('btn-reset');
+
+  const turnBadge = document.getElementById('turn-badge');
+  const checkBadge = document.getElementById('check-badge');
+  const phaseText = document.getElementById('phase-text');
+
+  const tabOdd = document.getElementById('tab-odd');
+  const tabEven = document.getElementById('tab-even');
+  const dotOdd = document.getElementById('dot-odd');
+  const dotEven = document.getElementById('dot-even');
+  const tabOddLabel = document.getElementById('tab-odd-label');
+  const tabEvenLabel = document.getElementById('tab-even-label');
+  const tabOddProb = document.getElementById('tab-odd-prob');
+  const tabEvenProb = document.getElementById('tab-even-prob');
+
+  const panelEl = document.getElementById('universe-panel');
+  const panelTitle = document.getElementById('panel-title');
+  const panelProb = document.getElementById('panel-prob');
+  const panelStateTag = document.getElementById('panel-state-tag');
+  const boardEl = document.getElementById('shogi-board');
+  const handGoteEl = document.getElementById('hand-gote');
+  const handSenteEl = document.getElementById('hand-sente');
+
+  const setupModal = document.getElementById('setup-modal');
+  const setupMode = document.getElementById('setup-mode');
+  const setupProb = document.getElementById('setup-prob');
+  const setupNote = document.getElementById('setup-note');
+  const btnSetupStart = document.getElementById('btn-setup-start');
+  const btnSetupCancel = document.getElementById('btn-setup-cancel');
+
+  const promoteModal = document.getElementById('promote-modal');
+  const btnPromoteYes = document.getElementById('btn-promote-yes');
+  const btnPromoteNo = document.getElementById('btn-promote-no');
+  const btnPromoteCancel = document.getElementById('btn-promote-cancel');
+  const promoteDesc = document.getElementById('promote-desc');
+
+  const ruleModal = document.getElementById('rule-modal');
+  const btnCloseRules = document.getElementById('btn-close-rules');
+
+  const resultModal = document.getElementById('result-modal');
+  const resultTitle = document.getElementById('result-title');
+  const resultBody = document.getElementById('result-body');
+  const btnMinimizeResult = document.getElementById('btn-minimize-result');
+  const btnPlayAgain = document.getElementById('btn-play-again');
+  const resultMinimizedBar = document.getElementById('result-minimized-bar');
+  const minimizedText = document.getElementById('minimized-text');
+
+  const toastEl = document.getElementById('toast');
+  let toastTimer = null;
+
+  let sessionCounter = 0;
+
+  const game = {
+    mode: 'cpu-normal',
+    probPreset: '60-40',
+    turnNumber: 1,
+    canonicalState: null,
+    stateOdd: null,
+    stateEven: null,
+    moveOdd: null,
+    moveEven: null,
+    phase: 'TURN_ODD',
+    activeView: 'ODD',
+    selected: null,
+    legalTargets: [],
+    pendingPromotion: null,
+    history: [],
+    positionLog: [],
+    winnerInfo: null,
+    lotteryState: null
+  };
+
+  function getOddBoardNum(turnNum = game.turnNumber) {
+    return turnNum * 2 - 1;
+  }
+
+  function getEvenBoardNum(turnNum = game.turnNumber) {
+    return turnNum * 2;
+  }
+
+  function getOddProb() {
+    const [odd] = game.probPreset.split('-').map(Number);
+    return Number.isFinite(odd) ? odd : 60;
+  }
+
+  function getEvenProb() {
+    return 100 - getOddProb();
+  }
+
+  function isSingleUniverse() {
+    return getOddProb() === 100;
+  }
+
+  function isParallelMode() {
+    return !isSingleUniverse();
+  }
+
+  function formatProbLabel(preset) {
+    const [o, e] = preset.split('-');
+    return `${o}% / ${e}%`;
+  }
+
+  function showToast(msg, isInfo = false) {
+    toastEl.textContent = msg;
+    toastEl.className = 'show' + (isInfo ? ' info' : '');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.className = '';
+    }, 2400);
+  }
+
+  function isCPUMode() {
+    return game.mode !== 'pvp';
+  }
+
+  function resetGame(newMode, newProb) {
+    sessionCounter++;
+    if (newMode) {
+      game.mode = newMode;
+      modeSelect.value = newMode;
+    }
+    if (newProb) {
+      game.probPreset = newProb;
+      probSelect.value = newProb;
+    }
+    game.turnNumber = 1;
+    game.canonicalState = createInitialState();
+    game.stateOdd = cloneState(game.canonicalState);
+    game.stateEven = cloneState(game.canonicalState);
+    game.moveOdd = null;
+    game.moveEven = null;
+    game.phase = 'TURN_ODD';
+    game.activeView = 'ODD';
+    game.selected = null;
+    game.legalTargets = [];
+    game.pendingPromotion = null;
+    game.history = [];
+    game.positionLog = [{
+      key: getPositionKey(game.canonicalState),
+      mover: null,
+      gaveCheck: false
+    }];
+    game.winnerInfo = null;
+    game.lotteryState = null;
+
+    hideResultModal();
+    promoteModal.classList.remove('show');
+    renderAll();
+  }
+
+  function wait(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  /* 千日手・連続王手の千日手チェック（100%・0% 普通将棋モードでのみ呼び出す） */
+  function checkRepetition(nextState, mover) {
+    const key = getPositionKey(nextState);
+    const gaveCheck = isKingInCheck(nextState.board, 1 - mover);
+    const newEntry = { key, mover, gaveCheck };
+    game.positionLog.push(newEntry);
+
+    const matchingIndices = [];
+    for (let i = 0; i < game.positionLog.length; i++) {
+      if (game.positionLog[i].key === key) matchingIndices.push(i);
+    }
+
+    if (matchingIndices.length >= 4) {
+      const firstIdx = matchingIndices[0];
+      let senteAllCheck = true;
+      let goteAllCheck = true;
+      for (let i = firstIdx + 1; i < game.positionLog.length; i++) {
+        const entry = game.positionLog[i];
+        if (entry.mover === SENTE && !entry.gaveCheck) senteAllCheck = false;
+        if (entry.mover === GOTE && !entry.gaveCheck) goteAllCheck = false;
+      }
+      if (senteAllCheck) {
+        return {
+          type: 'PERPETUAL_CHECK',
+          winner: GOTE,
+          reason: '先手が連続王手の千日手（反則）を行ったため、後手の勝利となりました。'
+        };
+      }
+      if (goteAllCheck) {
+        return {
+          type: 'PERPETUAL_CHECK',
+          winner: SENTE,
+          reason: '後手が連続王手の千日手（反則）を行ったため、先手の勝利となりました。'
+        };
+      }
+      return {
+        type: 'DRAW',
+        reason: '同一局面が4回出現したため、千日手により引き分けとなりました。'
+      };
+    }
+    return null;
+  }
+
+  function startTurnForCurrentPlayer() {
+    game.stateOdd = cloneState(game.canonicalState);
+    game.stateEven = cloneState(game.canonicalState);
+    game.moveOdd = null;
+    game.moveEven = null;
+    game.selected = null;
+    game.legalTargets = [];
+    game.lotteryState = null;
+    game.activeView = 'ODD';
+
+    const curTurn = game.canonicalState.turn;
+    const parallel = isParallelMode();
+    const legal = generateAllMoves(game.canonicalState, curTurn, parallel);
+    if (legal.length === 0) {
+      const winner = 1 - curTurn;
+      const atkCount = countKingAttackers(game.canonicalState.board, curTurn);
+      endGame({
+        winner,
+        reason: atkCount >= 2
+          ? `${curTurn === SENTE ? '先手' : '後手'}が両王手を1つ以下に減らせず詰みました！`
+          : (atkCount === 1
+            ? `${curTurn === SENTE ? '先手' : '後手'}が詰みました！`
+            : `${curTurn === SENTE ? '先手' : '後手'}に指せる合法手がありません！`)
+      }, 'ODD');
+      return;
+    }
+
+    if (isCPUMode() && curTurn === GOTE) {
+      game.phase = 'CPU_THINKING';
+      renderAll();
+      runCPUTurn(sessionCounter);
+    } else {
+      game.phase = 'TURN_ODD';
+      renderAll();
+    }
+  }
+
+  function pushUndoHistory() {
+    if (!isCPUMode()) return;
+    game.history.push({
+      state: cloneState(game.canonicalState),
+      turnNumber: game.turnNumber,
+      positionLogLength: game.positionLog.length
+    });
+  }
+
+  function performUndo() {
+    if (!isCPUMode()) return;
+    if (game.phase !== 'TURN_ODD' && game.phase !== 'TURN_EVEN') return;
+
+    if (game.phase === 'TURN_EVEN') {
+      game.stateOdd = cloneState(game.canonicalState);
+      game.stateEven = cloneState(game.canonicalState);
+      game.moveOdd = null;
+      game.moveEven = null;
+      game.phase = 'TURN_ODD';
+      game.activeView = 'ODD';
+      game.selected = null;
+      game.legalTargets = [];
+      sound.playMove();
+      showToast(`奇数の将棋盤 ${getOddBoardNum()} を指す前に戻しました`, true);
+      renderAll();
+    } else if (game.history.length > 0) {
+      const prev = game.history.pop();
+      game.canonicalState = prev.state;
+      game.canonicalState.turn = SENTE;
+      game.turnNumber = prev.turnNumber;
+      game.positionLog.length = prev.positionLogLength;
+      startTurnForCurrentPlayer();
+      sound.playMove();
+      showToast('直前の自分の手番に戻しました', true);
+    }
+  }
+
+  /* =========================================================
+   * ユーザー入力処理
+   * ========================================================= */
+  function getActivePhaseSide() {
+    if (game.phase === 'TURN_ODD') return 'ODD';
+    if (game.phase === 'TURN_EVEN') return 'EVEN';
+    return null;
+  }
+
+  function handleCellClick(r, c) {
+    const activeSide = getActivePhaseSide();
+    if (!activeSide) return;
+
+    if (game.activeView !== activeSide) {
+      const targetNum = activeSide === 'ODD' ? getOddBoardNum() : getEvenBoardNum();
+      const targetName = activeSide === 'ODD' ? `奇数の将棋盤 ${targetNum}` : `偶数の将棋盤 ${targetNum}`;
+      showToast(`現在は「${targetName}」を操作してください`);
+      sound.playWarn();
+      game.activeView = activeSide;
+      renderAll();
+      return;
+    }
+
+    const state = activeSide === 'ODD' ? game.stateOdd : game.stateEven;
+    const turn = game.canonicalState.turn;
+    const parallel = isParallelMode();
+
+    if (game.selected) {
+      const isTarget = game.legalTargets.some(t => t.r === r && t.c === c);
+      if (isTarget) {
+        attemptMove(activeSide, r, c);
+        return;
+      }
+    }
+
+    const piece = state.board[r][c];
+    if (piece && piece.owner === turn) {
+      if (game.selected && game.selected.type === 'board' && game.selected.r === r && game.selected.c === c) {
+        game.selected = null;
+        game.legalTargets = [];
+      } else {
+        game.selected = { type: 'board', r, c };
+        game.legalTargets = getMoveTargets(state.board, r, c, parallel);
+      }
+      renderAll();
+      return;
+    }
+
+    game.selected = null;
+    game.legalTargets = [];
+    renderAll();
+  }
+
+  function handleHandClick(owner, pieceType) {
+    const activeSide = getActivePhaseSide();
+    if (!activeSide) return;
+
+    if (game.activeView !== activeSide) {
+      const targetNum = activeSide === 'ODD' ? getOddBoardNum() : getEvenBoardNum();
+      const targetName = activeSide === 'ODD' ? `奇数の将棋盤 ${targetNum}` : `偶数の将棋盤 ${targetNum}`;
+      showToast(`現在は「${targetName}」を操作してください`);
+      sound.playWarn();
+      game.activeView = activeSide;
+      renderAll();
+      return;
+    }
+
+    const turn = game.canonicalState.turn;
+    if (owner !== turn) return;
+
+    const state = activeSide === 'ODD' ? game.stateOdd : game.stateEven;
+    if (state.hands[owner][pieceType] <= 0) return;
+
+    const parallel = isParallelMode();
+
+    if (game.selected && game.selected.type === 'hand' && game.selected.pieceType === pieceType) {
+      game.selected = null;
+      game.legalTargets = [];
+    } else {
+      game.selected = { type: 'hand', pieceType };
+      game.legalTargets = getDropTargets(state.board, state.hands, turn, pieceType, parallel, !parallel);
+    }
+    renderAll();
+  }
+
+  function hasAlternativeMove(state, turn, moveOdd) {
+    const all = generateAllMoves(state, turn, isParallelMode());
+    return all.some(m => !isSameMove(m, moveOdd));
+  }
+
+  function attemptMove(activeSide, toR, toC) {
+    const state = activeSide === 'ODD' ? game.stateOdd : game.stateEven;
+    const turn = game.canonicalState.turn;
+
+    if (game.selected.type === 'hand') {
+      const move = {
+        from: null,
+        to: { r: toR, c: toC },
+        promote: false,
+        drop: game.selected.pieceType
+      };
+      if (activeSide === 'EVEN' && isSameMove(game.moveOdd, move) && hasAlternativeMove(state, turn, game.moveOdd)) {
+        sound.playWarn();
+        showToast(`⚠️ 奇数の将棋盤 ${getOddBoardNum()} とは異なる手を選んでください`);
+        return;
+      }
+      commitPlayerMove(activeSide, move);
+      return;
+    }
+
+    const fromR = game.selected.r;
+    const fromC = game.selected.c;
+    const piece = state.board[fromR][fromC];
+    const canProm = canPiecePromote(piece, fromR, toR);
+    const forced = mustPromote(piece.type, toR, turn);
+
+    if (canProm && !forced) {
+      const moveProm = { from: { r: fromR, c: fromC }, to: { r: toR, c: toC }, promote: true, drop: null };
+      const moveNoProm = { from: { r: fromR, c: fromC }, to: { r: toR, c: toC }, promote: false, drop: null };
+
+      const sameProm = activeSide === 'EVEN' && isSameMove(game.moveOdd, moveProm) && hasAlternativeMove(state, turn, game.moveOdd);
+      const sameNoProm = activeSide === 'EVEN' && isSameMove(game.moveOdd, moveNoProm) && hasAlternativeMove(state, turn, game.moveOdd);
+
+      game.pendingPromotion = { activeSide, moveProm, moveNoProm, sameProm, sameNoProm, piece };
+      openPromoteModal(piece, sameProm, sameNoProm);
+      return;
+    }
+
+    const move = {
+      from: { r: fromR, c: fromC },
+      to: { r: toR, c: toC },
+      promote: forced,
+      drop: null
+    };
+    if (activeSide === 'EVEN' && isSameMove(game.moveOdd, move) && hasAlternativeMove(state, turn, game.moveOdd)) {
+      sound.playWarn();
+      showToast(`⚠️ 奇数の将棋盤 ${getOddBoardNum()} とは異なる手を選んでください`);
+      return;
+    }
+    commitPlayerMove(activeSide, move);
+  }
+
+  function openPromoteModal(piece, disableYes, disableNo) {
+    const name = getPieceDisplayName(piece);
+    const promName = PIECE_NAMES['+' + piece.type];
+    const oddNum = getOddBoardNum();
+    promoteDesc.innerHTML = `「<b>${name}</b>」を「<b style="color:#b91c1c;">${promName}</b>」に成りますか？`;
+    btnPromoteYes.disabled = disableYes;
+    btnPromoteNo.disabled = disableNo;
+    btnPromoteYes.textContent = disableYes ? `成る（盤${oddNum}と同じため不可）` : `成る（${promName}）`;
+    btnPromoteNo.textContent = disableNo ? `成らない（盤${oddNum}と同じため不可）` : `成らない（${name}）`;
+    promoteModal.classList.add('show');
+  }
+
+  function resolveConfirmedState(survivedState, survivedMove, survivor) {
+    const mover = game.canonicalState.turn;
+    const parallel = isParallelMode();
+    survivedState.lastConfirmedMove = survivedMove;
+
+    // 1. 勝敗（王の捕獲・詰み）判定
+    const victory = checkVictory(survivedState, mover, parallel);
+    if (victory) {
+      game.canonicalState = survivedState;
+      endGame(victory, survivor);
+      return;
+    }
+
+    // 2. 次の手番へ更新
+    survivedState.turn = 1 - mover;
+
+    // 3. 千日手判定（100%・0%の普通将棋モードのみ適用、平行宇宙モードは廃止）
+    if (!parallel) {
+      const rep = checkRepetition(survivedState, mover);
+      if (rep) {
+        game.canonicalState = survivedState;
+        if (rep.type === 'PERPETUAL_CHECK') {
+          endGame({ winner: rep.winner, reason: rep.reason }, survivor);
+        } else {
+          endDraw(survivor, rep.reason);
+        }
+        return;
+      }
+    }
+
+    game.canonicalState = survivedState;
+    game.turnNumber += 1;
+
+    if (parallel) {
+      const survivedNum = survivor === 'ODD' ? getOddBoardNum(game.turnNumber - 1) : getEvenBoardNum(game.turnNumber - 1);
+      const nextOdd = getOddBoardNum(game.turnNumber);
+      const nextEven = getEvenBoardNum(game.turnNumber);
+      showToast(`将棋盤 ${survivedNum} が生存！ → 次の将棋盤 ${nextOdd}・${nextEven} へ`, true);
+    }
+
+    startTurnForCurrentPlayer();
+  }
+
+  function commitPlayerMove(activeSide, move) {
+    const turn = game.canonicalState.turn;
+    sound.playMove();
+
+    if (activeSide === 'ODD') {
+      if (isCPUMode() && turn === SENTE) {
+        pushUndoHistory();
+      }
+      game.moveOdd = move;
+      game.stateOdd = applyMove(game.stateOdd, move, turn);
+      game.selected = null;
+      game.legalTargets = [];
+
+      if (isSingleUniverse()) {
+        resolveConfirmedState(game.stateOdd, game.moveOdd, 'ODD');
+        return;
+      }
+
+      game.phase = 'TURN_EVEN';
+      game.activeView = 'EVEN';
+      renderAll();
+    } else {
+      game.moveEven = move;
+      game.stateEven = applyMove(game.stateEven, move, turn);
+      game.selected = null;
+      game.legalTargets = [];
+      runLottery(sessionCounter);
+    }
+  }
+
+  /* =========================================================
+   * CPU手番と視覚演出
+   * ========================================================= */
+  async function runCPUTurn(sid) {
+    await wait(380);
+    if (sid !== sessionCounter) return;
+
+    const parallel = isParallelMode();
+    const [mOdd, mEven] = chooseAIMoves(game.canonicalState, GOTE, game.mode, parallel);
+    if (!mOdd) {
+      const atkCount = countKingAttackers(game.canonicalState.board, GOTE);
+      endGame({
+        winner: SENTE,
+        reason: atkCount >= 2
+          ? '後手が両王手を1つ以下に減らせず詰みました！'
+          : (atkCount === 1 ? '後手が詰みました！' : '後手に指せる合法手がありません！')
+      }, 'ODD');
+      return;
+    }
+
+    game.moveOdd = mOdd;
+    game.stateOdd = applyMove(game.stateOdd, mOdd, GOTE);
+    game.activeView = 'ODD';
+    sound.playMove();
+    renderAll();
+
+    if (!parallel) {
+      await wait(340);
+      if (sid !== sessionCounter) return;
+      resolveConfirmedState(game.stateOdd, game.moveOdd, 'ODD');
+      return;
+    }
+
+    await wait(680);
+    if (sid !== sessionCounter) return;
+
+    game.moveEven = mEven || mOdd;
+    game.stateEven = applyMove(game.stateEven, game.moveEven, GOTE);
+    game.activeView = 'EVEN';
+    sound.playMove();
+    renderAll();
+
+    await wait(680);
+    if (sid !== sessionCounter) return;
+
+    runLottery(sid);
+  }
+
+  /* =========================================================
+   * 収束（1秒間点滅抽選）と決着判定・番号繰り上がり
+   * ========================================================= */
+  async function runLottery(sid) {
+    game.phase = 'LOTTERY';
+    const steps = 10;
+    for (let i = 0; i < steps; i++) {
+      if (sid !== sessionCounter) return;
+      const side = i % 2 === 0 ? 'ODD' : 'EVEN';
+      game.lotteryState = { flashSide: side, survivor: null };
+      game.activeView = side;
+      sound.playTick(side === 'ODD');
+      renderAll();
+      await wait(100);
+    }
+    if (sid !== sessionCounter) return;
+
+    const oddThreshold = getOddProb() / 100;
+    const survivor = Math.random() < oddThreshold ? 'ODD' : 'EVEN';
+    game.lotteryState = { flashSide: null, survivor };
+    game.activeView = survivor;
+    sound.playConverge();
+    renderAll();
+
+    const survivedState = survivor === 'ODD' ? game.stateOdd : game.stateEven;
+    const survivedMove = survivor === 'ODD' ? game.moveOdd : game.moveEven;
+
+    await wait(620);
+    if (sid !== sessionCounter) return;
+
+    resolveConfirmedState(survivedState, survivedMove, survivor);
+  }
+
+  function endGame(victory, survivor) {
+    const survivedNum = survivor === 'ODD' ? getOddBoardNum() : getEvenBoardNum();
+    const survivedType = survivor === 'ODD' ? '奇数' : '偶数';
+
+    game.phase = 'GAME_OVER';
+    game.winnerInfo = { ...victory, survivor, survivedNum, survivedType, isDraw: false };
+    game.lotteryState = null;
+    game.activeView = survivor;
+
+    renderAll();
+    sound.playWin();
+
+    const winnerLabel = isCPUMode()
+      ? (victory.winner === SENTE ? '🎉 先手（あなた）の勝利！' : '🤖 後手（CPU）の勝利！')
+      : (victory.winner === SENTE ? '🎉 先手（下側）の勝利！' : '🎉 後手（上側）の勝利！');
+
+    resultTitle.textContent = winnerLabel;
+    if (isSingleUniverse()) {
+      resultBody.innerHTML = `
+        <p style="font-size:17px; color:#24180d; font-weight:800; margin:8px 0;">${victory.reason}</p>
+        <p style="color:#5c4934; margin:6px 0;">
+          <b style="color:#1d4ed8;">現実世界（将棋盤 ${survivedNum}）</b> にて決着しました。
+        </p>
+      `;
+    } else {
+      resultBody.innerHTML = `
+        <p style="font-size:17px; color:#24180d; font-weight:800; margin:8px 0;">${victory.reason}</p>
+        <p style="color:#5c4934; margin:6px 0;">
+          抽選の結果、<b style="color:${survivor === 'ODD' ? '#1d4ed8' : '#7e22ce'};">${survivedType}の将棋盤 ${survivedNum}</b> が確定しました。
+        </p>
+      `;
+    }
+    minimizedText.textContent = `${winnerLabel}（クリックで再表示）`;
+
+    resultModal.classList.remove('minimized');
+    resultModal.classList.add('show');
+    resultMinimizedBar.classList.remove('show');
+  }
+
+  function endDraw(survivor, reasonText) {
+    const survivedNum = survivor === 'ODD' ? getOddBoardNum() : getEvenBoardNum();
+    const survivedType = survivor === 'ODD' ? '奇数' : '偶数';
+
+    game.phase = 'GAME_OVER';
+    game.winnerInfo = {
+      winner: null,
+      reason: reasonText || '千日手により引き分けとなりました。',
+      survivor,
+      survivedNum,
+      survivedType,
+      isDraw: true
+    };
+    game.lotteryState = null;
+    game.activeView = survivor;
+
+    renderAll();
+    sound.playDraw();
+
+    resultTitle.textContent = '🤝 引き分け（千日手）';
+    const boardDesc = isSingleUniverse()
+      ? `<b style="color:#1d4ed8;">現実世界（将棋盤 ${survivedNum}）</b>`
+      : `<b style="color:${survivor === 'ODD' ? '#1d4ed8' : '#7e22ce'};">${survivedType}の将棋盤 ${survivedNum}</b>`;
+    resultBody.innerHTML = `
+      <p style="font-size:17px; color:#24180d; font-weight:800; margin:8px 0;">${game.winnerInfo.reason}</p>
+      <p style="color:#5c4934; margin:6px 0;">盤面：${boardDesc}</p>
+    `;
+    minimizedText.textContent = '🤝 引き分け（クリックで再表示）';
+
+    resultModal.classList.remove('minimized');
+    resultModal.classList.add('show');
+    resultMinimizedBar.classList.remove('show');
+  }
+
+  function hideResultModal() {
+    resultModal.classList.remove('show', 'minimized');
+    resultMinimizedBar.classList.remove('show');
+  }
+
+  /* =========================================================
+   * 描画・UIアップデート（1枚表示）
+   * ========================================================= */
+  function renderAll() {
+    updateStatusUI();
+    updateUniverseTabs();
+    renderSingleBoardPanel();
+    updateControlButtons();
+  }
+
+  function updateStatusUI() {
+    const turn = game.canonicalState.turn;
+    const oddNum = getOddBoardNum();
+    const evenNum = getEvenBoardNum();
+    const single = isSingleUniverse();
+    const parallel = !single;
+    const turnName = isCPUMode()
+      ? (turn === SENTE ? '先手番（あなた）' : '後手番（CPU）')
+      : (turn === SENTE ? '先手番' : '後手番');
+
+    turnBadge.textContent = turnName;
+    turnBadge.className = 'turn-badge ' + (turn === SENTE ? 'turn-sente' : 'turn-gote');
+
+    // 王手警告バッジ（モード別の警告表現）
+    const viewState = game.activeView === 'ODD' ? game.stateOdd : game.stateEven;
+    const senteAtk = countKingAttackers(viewState.board, SENTE);
+    const goteAtk = countKingAttackers(viewState.board, GOTE);
+    const maxAtk = Math.max(senteAtk, goteAtk);
+
+    if (game.phase !== 'GAME_OVER' && maxAtk > 0) {
+      if (parallel) {
+        if (maxAtk >= 2) {
+          checkBadge.textContent = '両王手！放置不可';
+          checkBadge.className = 'check-badge show fatal';
+        } else {
+          checkBadge.textContent = '王手（放置可）';
+          checkBadge.className = 'check-badge show';
+        }
+      } else {
+        checkBadge.textContent = maxAtk >= 2 ? '両王手！' : '王手！';
+        checkBadge.className = 'check-badge show fatal';
+      }
+    } else {
+      checkBadge.className = 'check-badge';
+    }
+
+    if (game.phase === 'TURN_ODD') {
+      phaseText.textContent = single
+        ? `将棋盤 ${oddNum}（普通将棋）で1手指してください`
+        : `① 奇数の将棋盤 ${oddNum} で1手指してください`;
+    } else if (game.phase === 'TURN_EVEN') {
+      phaseText.textContent = `② 偶数の将棋盤 ${evenNum} で盤${oddNum}と異なる1手指してください`;
+    } else if (game.phase === 'CPU_THINKING') {
+      phaseText.textContent = single
+        ? 'CPUが次の手を思考中...'
+        : `CPUが将棋盤 ${oddNum}・${evenNum} の2手を選択中...`;
+    } else if (game.phase === 'LOTTERY') {
+      if (game.lotteryState?.survivor) {
+        const sNum = game.lotteryState.survivor === 'ODD' ? oddNum : evenNum;
+        const sLabel = game.lotteryState.survivor === 'ODD' ? '奇数' : '偶数';
+        phaseText.textContent = `⚡ ${sLabel}の将棋盤 ${sNum} が生き残りました！`;
+      } else {
+        phaseText.textContent = `生存確率抽選中（盤${oddNum}: ${getOddProb()}% / 盤${evenNum}: ${getEvenProb()}%）`;
+      }
+    } else if (game.phase === 'GAME_OVER') {
+      phaseText.textContent = game.winnerInfo?.isDraw ? '対局終了（引き分け）' : '対局終了';
+    }
+  }
+
+  function updateUniverseTabs() {
+    const oddNum = getOddBoardNum();
+    const evenNum = getEvenBoardNum();
+    const single = isSingleUniverse();
+
+    if (single) {
+      tabOddLabel.textContent = `将棋盤 ${oddNum}（普通将棋）`;
+      tabOddProb.textContent = '100%';
+      tabEven.style.display = 'none';
+      tabOdd.className = 'universe-tab active-odd';
+    } else {
+      tabEven.style.display = '';
+      tabOddLabel.textContent = `奇数の将棋盤 ${oddNum}`;
+      tabEvenLabel.textContent = `偶数の将棋盤 ${evenNum}`;
+      tabOddProb.textContent = `${getOddProb()}%`;
+      tabEvenProb.textContent = `${getEvenProb()}%`;
+      tabOdd.className = 'universe-tab' + (game.activeView === 'ODD' ? ' active-odd' : '');
+      tabEven.className = 'universe-tab' + (game.activeView === 'EVEN' ? ' active-even' : '');
+    }
+
+    dotOdd.className = 'tab-dot';
+    dotEven.className = 'tab-dot';
+
+    if (game.moveOdd) dotOdd.classList.add('done');
+    else if (game.phase === 'TURN_ODD') dotOdd.classList.add('current');
+
+    if (game.moveEven) dotEven.classList.add('done');
+    else if (game.phase === 'TURN_EVEN') dotEven.classList.add('current');
+  }
+
+  function updateControlButtons() {
+    const canInteract = game.phase === 'TURN_ODD' || game.phase === 'TURN_EVEN';
+    btnResign.disabled = !canInteract;
+    const canUndo = isCPUMode() && canInteract && (game.phase === 'TURN_EVEN' || game.history.length > 0);
+    btnUndo.disabled = !canUndo;
+  }
+
+  function renderSingleBoardPanel() {
+    const view = game.activeView;
+    const isOdd = view === 'ODD';
+    const single = isSingleUniverse();
+    const parallel = !single;
+    const boardNum = isOdd ? getOddBoardNum() : getEvenBoardNum();
+    const prob = isOdd ? getOddProb() : getEvenProb();
+    const state = isOdd ? game.stateOdd : game.stateEven;
+    const pendingMove = isOdd ? game.moveOdd : game.moveEven;
+
+    if (single) {
+      panelTitle.textContent = `☗ 将棋盤 ${boardNum}（普通将棋）`;
+      panelProb.textContent = '単一世界 100%';
+    } else {
+      panelTitle.textContent = isOdd ? `☗ 奇数の将棋盤 ${boardNum}` : `☖ 偶数の将棋盤 ${boardNum}`;
+      panelProb.textContent = `生存率 ${prob}%`;
+    }
+    panelTitle.className = isOdd ? 'u-label-odd' : 'u-label-even';
+
+    panelEl.classList.remove('is-odd', 'is-even', 'is-readonly', 'lottery-flash-odd', 'lottery-flash-even', 'collapsed-win');
+
+    if (game.phase === 'LOTTERY' && game.lotteryState) {
+      if (game.lotteryState.survivor) {
+        panelEl.classList.add('collapsed-win');
+        panelStateTag.textContent = '生き残り確定！';
+        panelStateTag.className = 'u-state-tag done';
+      } else {
+        panelEl.classList.add(isOdd ? 'lottery-flash-odd' : 'lottery-flash-even');
+        panelStateTag.textContent = '抽選中...';
+        panelStateTag.className = 'u-state-tag working';
+      }
+    } else if (game.phase === 'GAME_OVER' && game.winnerInfo) {
+      if (game.winnerInfo.survivor === view) {
+        panelEl.classList.add('collapsed-win');
+        panelStateTag.textContent = game.winnerInfo.isDraw ? '引き分け盤面' : '確定盤面';
+        panelStateTag.className = 'u-state-tag done';
+      } else {
+        panelEl.classList.add(isOdd ? 'is-odd' : 'is-even', 'is-readonly');
+        panelStateTag.textContent = '非採用盤面';
+        panelStateTag.className = 'u-state-tag';
+      }
+    } else {
+      panelEl.classList.add(isOdd ? 'is-odd' : 'is-even');
+      const activeSide = getActivePhaseSide();
+      if (activeSide === view) {
+        panelStateTag.textContent = '操作中';
+        panelStateTag.className = 'u-state-tag working';
+      } else if (pendingMove) {
+        panelEl.classList.add('is-readonly');
+        panelStateTag.textContent = '指し手選択済み（閲覧）';
+        panelStateTag.className = 'u-state-tag done';
+      } else {
+        panelEl.classList.add('is-readonly');
+        panelStateTag.textContent = game.phase === 'CPU_THINKING' ? 'CPU思考中' : '待機中（閲覧）';
+        panelStateTag.className = 'u-state-tag';
+      }
+    }
+
+    const isActiveForHuman = getActivePhaseSide() === view;
+    const confirmed = game.canonicalState.lastConfirmedMove;
+
+    const senteAtk = countKingAttackers(state.board, SENTE);
+    const goteAtk = countKingAttackers(state.board, GOTE);
+
+    boardEl.innerHTML = '';
+    const frag = document.createDocumentFragment();
+
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        if (r === 2) cell.classList.add('row-2-border');
+        if (r === 6) cell.classList.add('row-6-border');
+
+        if (confirmed) {
+          if (confirmed.to.r === r && confirmed.to.c === c) {
+            cell.classList.add('last-confirmed-to');
+          } else if (confirmed.from && confirmed.from.r === r && confirmed.from.c === c) {
+            cell.classList.add('last-confirmed-from');
+          }
+        }
+
+        if (pendingMove) {
+          if (pendingMove.to.r === r && pendingMove.to.c === c) {
+            cell.classList.add('pending-move-to');
+          } else if (pendingMove.from && pendingMove.from.r === r && pendingMove.from.c === c) {
+            cell.classList.add('pending-move-from');
+          }
+        }
+
+        const piece = state.board[r][c];
+        if (piece && piece.type === 'K') {
+          const atk = piece.owner === SENTE ? senteAtk : goteAtk;
+          if (atk > 0) {
+            if (!parallel || atk >= 2) cell.classList.add('in-check-fatal');
+            else cell.classList.add('in-check');
+          }
+        }
+
+        if (isActiveForHuman && game.selected) {
+          if (game.selected.type === 'board' && game.selected.r === r && game.selected.c === c) {
+            cell.classList.add('selected-cell');
+          }
+          if (game.legalTargets.some(t => t.r === r && t.c === c)) {
+            if (state.board[r][c]) cell.classList.add('legal-capture');
+            else cell.classList.add('legal-move');
+          }
+        }
+
+        if (piece) {
+          const pEl = document.createElement('div');
+          pEl.className = 'piece';
+          if (piece.owner === GOTE) pEl.classList.add('gote');
+          if (piece.promoted) pEl.classList.add('promoted');
+          if (piece.type === 'K') pEl.classList.add('king-piece');
+          pEl.textContent = getPieceDisplayName(piece);
+          cell.appendChild(pEl);
+        }
+
+        cell.addEventListener('click', () => handleCellClick(r, c));
+        frag.appendChild(cell);
+      }
+    }
+    boardEl.appendChild(frag);
+
+    renderHandBar(GOTE, state.hands[GOTE], handGoteEl, isActiveForHuman);
+    renderHandBar(SENTE, state.hands[SENTE], handSenteEl, isActiveForHuman);
+  }
+
+  function renderHandBar(owner, handObj, containerEl, isActiveForHuman) {
+    containerEl.innerHTML = '';
+    const title = document.createElement('span');
+    title.className = 'komadai-title';
+    title.textContent = owner === SENTE ? '☗ 先手駒' : '☖ 後手駒';
+    containerEl.appendChild(title);
+
+    const piecesWrap = document.createElement('div');
+    piecesWrap.className = 'komadai-pieces';
+
+    const turn = game.canonicalState.turn;
+    let hasAny = false;
+
+    for (const type of HAND_ORDER) {
+      const count = handObj[type];
+      if (!count) continue;
+      hasAny = true;
+      const btn = document.createElement('button');
+      btn.className = 'hand-piece-btn';
+      const canClick = isActiveForHuman && owner === turn;
+      btn.disabled = !canClick;
+
+      if (canClick && game.selected && game.selected.type === 'hand' && game.selected.pieceType === type) {
+        btn.classList.add('selected');
+      }
+
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = PIECE_NAMES[type];
+      btn.appendChild(nameSpan);
+
+      if (count > 1) {
+        const cntSpan = document.createElement('span');
+        cntSpan.className = 'hand-count';
+        cntSpan.textContent = count;
+        btn.appendChild(cntSpan);
+      }
+
+      btn.addEventListener('click', () => handleHandClick(owner, type));
+      piecesWrap.appendChild(btn);
+    }
+
+    if (!hasAny) {
+      const empty = document.createElement('span');
+      empty.className = 'komadai-empty';
+      empty.textContent = 'なし';
+      piecesWrap.appendChild(empty);
+    }
+
+    containerEl.appendChild(piecesWrap);
+  }
+
+  /* =========================================================
+   * レスポンシブ盤面サイズ自動フィット
+   * ========================================================= */
+  const boardsContainer = document.getElementById('boards-container');
+
+  function updateLayoutSize() {
+    const cw = boardsContainer.clientWidth;
+    const ch = boardsContainer.clientHeight;
+    if (cw <= 0 || ch <= 0) return;
+
+    const useSideKomadai = cw >= 740;
+    appEl.classList.toggle('side-komadai', useSideKomadai);
+
+    let cellSize;
+    if (useSideKomadai) {
+      const komadaiW = Math.min(265, Math.max(185, Math.floor(cw * 0.185)));
+      document.documentElement.style.setProperty('--komadai-w', `${komadaiW}px`);
+
+      const maxBoardW = cw - (komadaiW * 2 + 110);
+      const maxBoardH = ch - 52;
+      const boardSide = Math.max(240, Math.floor(Math.min(maxBoardW, maxBoardH) * 0.93));
+      cellSize = Math.max(24, Math.min(80, Math.floor((boardSide - 6) / 9)));
+    } else {
+      const availW = cw - 24;
+      const availH = ch - 18;
+      const verticalChrome = Math.max(100, Math.min(144, availH * 0.25));
+      const maxBoardW = availW - 14;
+      const maxBoardH = availH - verticalChrome;
+      const boardSide = Math.max(180, Math.floor(Math.min(maxBoardW, maxBoardH)));
+      cellSize = Math.max(20, Math.min(64, Math.floor((boardSide - 6) / 9)));
+    }
+
+    document.documentElement.style.setProperty('--cell-size', `${cellSize}px`);
+  }
+
+  const ro = new ResizeObserver(() => {
+    updateLayoutSize();
+  });
+  ro.observe(boardsContainer);
+  window.addEventListener('resize', updateLayoutSize);
+
+  /* =========================================================
+   * 初期設定モーダル操作
+   * ========================================================= */
+  function updateSetupNote(probVal) {
+    if (probVal === '100-0') {
+      setupNote.textContent = '※ 普通将棋モード：千日手・打ち歩詰め禁止・王手放置禁止など公式ルールがすべて厳密に適用されます。';
+    } else {
+      setupNote.textContent = '※ 平行宇宙モード：千日手なし・打ち歩詰め解禁・王手1つまでなら放置可（両王手時も1つ以下に減らせば可）が適用されます。';
+    }
+  }
+
+  function syncSetupModalUI() {
+    setupMode.value = game.mode;
+    setupProb.value = game.probPreset;
+    updateSetupNote(game.probPreset);
+  }
+
+  setupProb.addEventListener('change', (e) => {
+    updateSetupNote(e.target.value);
+  });
+
+  btnSetup.addEventListener('click', () => {
+    syncSetupModalUI();
+    setupModal.classList.add('show');
+  });
+
+  btnSetupCancel.addEventListener('click', () => {
+    setupModal.classList.remove('show');
+  });
+
+  btnSetupStart.addEventListener('click', () => {
+    const chosenMode = setupMode.value;
+    const chosenProb = setupProb.value;
+    setupModal.classList.remove('show');
+    resetGame(chosenMode, chosenProb);
+    showToast(`対局開始！（確率 ${formatProbLabel(chosenProb)}）`, true);
+  });
+
+  /* =========================================================
+   * その他イベントリスナー
+   * ========================================================= */
+  modeSelect.addEventListener('change', (e) => {
+    const newMode = e.target.value;
+    resetGame(newMode, game.probPreset);
+    showToast(`モードを「${modeSelect.options[modeSelect.selectedIndex].text}」に変更しました`, true);
+  });
+
+  probSelect.addEventListener('change', (e) => {
+    const newProb = e.target.value;
+    const probText = formatProbLabel(newProb);
+    if (game.turnNumber === 1 && game.phase === 'TURN_ODD' && !game.moveOdd) {
+      game.probPreset = newProb;
+      game.selected = null;
+      game.legalTargets = [];
+      renderAll();
+      showToast(`生き残り確率を「${probText}」に変更しました`, true);
+    } else {
+      resetGame(game.mode, newProb);
+      showToast(`生き残り確率を「${probText}」に変更して新規対局を開始しました`, true);
+    }
+  });
+
+  btnUndo.addEventListener('click', performUndo);
+
+  btnRules.addEventListener('click', () => {
+    ruleModal.classList.add('show');
+  });
+  btnCloseRules.addEventListener('click', () => {
+    ruleModal.classList.remove('show');
+  });
+  ruleModal.addEventListener('click', (e) => {
+    if (e.target === ruleModal) ruleModal.classList.remove('show');
+  });
+
+  btnMute.addEventListener('click', () => {
+    sound.muted = !sound.muted;
+    btnMute.textContent = sound.muted ? '🔇 消音' : '🔊 音';
+  });
+
+  btnResign.addEventListener('click', () => {
+    if (game.phase !== 'TURN_ODD' && game.phase !== 'TURN_EVEN') return;
+    const loser = game.canonicalState.turn;
+    const winner = 1 - loser;
+    endGame({
+      winner,
+      reason: `${loser === SENTE ? '先手' : '後手'}が投了しました。`
+    }, 'ODD');
+  });
+
+  btnReset.addEventListener('click', () => {
+    resetGame(game.mode, game.probPreset);
+    showToast('対局をリセットしました', true);
+  });
+
+  tabOdd.addEventListener('click', () => {
+    if (game.phase === 'LOTTERY') return;
+    game.activeView = 'ODD';
+    renderAll();
+  });
+
+  tabEven.addEventListener('click', () => {
+    if (isSingleUniverse()) return;
+    if (game.phase === 'LOTTERY') return;
+    game.activeView = 'EVEN';
+    renderAll();
+  });
+
+  btnPromoteYes.addEventListener('click', () => {
+    if (!game.pendingPromotion || btnPromoteYes.disabled) return;
+    const { activeSide, moveProm } = game.pendingPromotion;
+    game.pendingPromotion = null;
+    promoteModal.classList.remove('show');
+    commitPlayerMove(activeSide, moveProm);
+  });
+
+  btnPromoteNo.addEventListener('click', () => {
+    if (!game.pendingPromotion || btnPromoteNo.disabled) return;
+    const { activeSide, moveNoProm } = game.pendingPromotion;
+    game.pendingPromotion = null;
+    promoteModal.classList.remove('show');
+    commitPlayerMove(activeSide, moveNoProm);
+  });
+
+  btnPromoteCancel.addEventListener('click', () => {
+    game.pendingPromotion = null;
+    promoteModal.classList.remove('show');
+  });
+
+  btnMinimizeResult.addEventListener('click', () => {
+    resultModal.classList.add('minimized');
+    resultModal.classList.remove('show');
+    resultMinimizedBar.classList.add('show');
+  });
+
+  resultMinimizedBar.addEventListener('click', () => {
+    resultMinimizedBar.classList.remove('show');
+    resultModal.classList.remove('minimized');
+    resultModal.classList.add('show');
+  });
+
+  btnPlayAgain.addEventListener('click', () => {
+    resetGame(game.mode, game.probPreset);
+  });
+
+  /* =========================================================
+   * 初期化起動
+   * ========================================================= */
+  resetGame('cpu-normal', '60-40');
+  syncSetupModalUI();
+  updateLayoutSize();
+})();
+</script>
+</body>
+</html>
